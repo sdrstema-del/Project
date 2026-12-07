@@ -1,0 +1,3156 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CodeShift - перевод кода</title>
+<style>
+:root {
+  --bg: #f1ece1;
+  --surface: rgba(250, 246, 238, 0.96);
+  --surface-solid: #faf6ee;
+  --surface-alt: #ede6d7;
+  --code-bg: #f7f3e9;
+  --gutter-bg: #ece5d5;
+  --border: #c5bca9;
+  --border-strong: #8d8473;
+  --border-light: #dcd4c3;
+  --text: #1c1a17;
+  --text-muted: #5d574c;
+  --accent: #b53224;
+  --accent-hover: #94261a;
+  --accent-bg: rgba(181, 50, 36, 0.10);
+  --ok: #2d6a3e;
+  --ok-bg: rgba(45, 106, 62, 0.11);
+  --warn: #8c5a08;
+  --err: #b52b27;
+  --err-bg: rgba(181, 43, 39, 0.11);
+  --syn-kw: #9e2a2b;
+  --syn-str: #35603e;
+  --syn-com: #7a7367;
+  --syn-num: #8f4e10;
+  --syn-type: #2f4d70;
+  --shadow: 0 10px 28px rgba(24, 20, 14, 0.12);
+  --fs: 13.5px;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  --mono: Consolas, "Cascadia Mono", ui-monospace, Menlo, monospace;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --bg: #0e0e0d;
+  --surface: rgba(22, 21, 19, 0.94);
+  --surface-solid: #161513;
+  --surface-alt: #1f1e1b;
+  --code-bg: #121110;
+  --gutter-bg: #181715;
+  --border: #33302a;
+  --border-strong: #544e43;
+  --border-light: #272520;
+  --text: #e7e0d0;
+  --text-muted: #9b9384;
+  --accent: #c93b2b;
+  --accent-hover: #de4837;
+  --accent-bg: rgba(201, 59, 43, 0.16);
+  --ok: #78b37b;
+  --ok-bg: rgba(120, 179, 123, 0.13);
+  --warn: #d4a14a;
+  --err: #e06155;
+  --err-bg: rgba(201, 59, 43, 0.16);
+  --syn-kw: #e07a5f;
+  --syn-str: #a5bd8f;
+  --syn-com: #777064;
+  --syn-num: #d9a45b;
+  --syn-type: #9eb4c2;
+  --shadow: 0 14px 38px rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+[hidden] { display: none !important; }
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+button, input, textarea, select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button { cursor: pointer; }
+
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+#wallpaperCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+
+.page {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.topbar::after {
+  content: "";
+  display: block;
+  height: 2px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--border-light) 0,
+    var(--border-light) 3px,
+    transparent 3px,
+    transparent 7px
+  );
+}
+
+.topbar-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 16px;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-mark {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.nav {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  align-self: stretch;
+}
+
+.nav-btn {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 13px 12px 11px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-btn:hover { color: var(--text); }
+.nav-btn.active { color: var(--text); border-bottom-color: var(--accent); }
+
+.count-pill {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 0 5px;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn {
+  height: 31px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--surface-solid);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--surface-alt);
+  border-color: var(--border-strong);
+}
+.btn:disabled { opacity: 0.6; cursor: wait; }
+
+.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #f7f3eb;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn-danger {
+  color: var(--err);
+  border-color: var(--border);
+}
+.btn-danger:hover { background: var(--err-bg); border-color: var(--err); }
+
+.btn-sm {
+  height: 27px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.btn-link {
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 12.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.btn-link:hover { color: var(--text); background: var(--surface-solid); border-color: var(--border); }
+
+.main {
+  max-width: 1120px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 18px 16px 32px;
+  flex: 1;
+}
+
+.view { display: none; }
+.view.active { display: block; }
+
+.frame-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  box-shadow: var(--shadow);
+  position: relative;
+}
+
+.frame-box::before, .frame-box::after {
+  content: "";
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  pointer-events: none;
+}
+
+.frame-box::before {
+  top: -1px;
+  left: -1px;
+  border-top: 2px solid var(--accent);
+  border-left: 2px solid var(--accent);
+}
+
+.frame-box::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 2px solid var(--border-strong);
+  border-right: 2px solid var(--border-strong);
+}
+
+.control-bar {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.control-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.control-left label {
+  font-size: 12.5px;
+  font-family: var(--mono);
+  color: var(--text-muted);
+}
+
+.select, .input {
+  height: 31px;
+  padding: 0 9px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--code-bg);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.select { min-width: 146px; }
+
+.quick-langs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.ql-btn {
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--border-light);
+  border-radius: 2px;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.ql-btn:hover { color: var(--text); border-color: var(--border-strong); }
+.ql-btn.active {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.control-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  position: relative;
+}
+
+.pane-left { border-right: 1px solid var(--border); }
+
+.pane-top {
+  height: 38px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--surface-solid);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pane-title {
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pane-title.mono { font-family: var(--mono); font-size: 12.5px; }
+
+.detected-label {
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 11.5px;
+  color: var(--accent);
+}
+
+.time-label {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ok);
+}
+
+.pane-bar {
+  min-height: 35px;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+
+.menu-wrap { position: relative; }
+
+.pop-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  min-width: 265px;
+  max-width: calc(100vw - 32px);
+  max-height: 340px;
+  overflow-y: auto;
+  background: var(--surface-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  padding: 4px;
+  box-shadow: var(--shadow);
+  display: none;
+}
+
+.menu-wrap.open .pop-menu { display: block; }
+
+.pop-item {
+  width: 100%;
+  text-align: left;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.pop-item:hover { background: var(--surface-alt); }
+.pop-item strong { font-size: 12.5px; font-weight: 600; }
+.pop-item small { font-size: 11.5px; color: var(--text-muted); }
+
+.code-well {
+  display: flex;
+  flex: 1 0 430px;
+  height: 430px;
+  min-height: 320px;
+  background: var(--code-bg);
+  overflow: hidden;
+}
+
+.gutter {
+  width: 42px;
+  flex-shrink: 0;
+  padding: 12px 8px 12px 4px;
+  background: var(--gutter-bg);
+  border-right: 1px solid var(--border-light);
+  color: var(--text-muted);
+  font-family: var(--mono);
+  font-size: var(--fs);
+  line-height: 1.6;
+  text-align: right;
+  user-select: none;
+  overflow: hidden;
+  white-space: pre;
+}
+
+textarea#src, pre#out {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: var(--fs);
+  line-height: 1.6;
+  tab-size: 4;
+  overflow: auto;
+  outline: none;
+}
+
+textarea#src { resize: none; white-space: pre; }
+textarea#src::placeholder { color: var(--text-muted); opacity: 0.72; }
+pre#out { white-space: pre-wrap; word-break: break-word; }
+body.nowrap pre#out { white-space: pre; word-break: normal; }
+pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacity: 0.72; }
+
+.tok-kw { color: var(--syn-kw); font-weight: 600; }
+.tok-str { color: var(--syn-str); }
+.tok-com { color: var(--syn-com); font-style: italic; }
+.tok-num { color: var(--syn-num); }
+.tok-type { color: var(--syn-type); }
+
+.pane-footer {
+  min-height: 36px;
+  padding: 5px 12px;
+  border-top: 1px solid var(--border-light);
+  background: var(--surface-solid);
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.meta { font-family: var(--mono); font-size: 11.5px; display: inline-flex; align-items: center; gap: 10px; }
+.char-warn { color: var(--warn); font-weight: 600; }
+.char-over { color: var(--err); font-weight: 600; }
+.status-ok { color: var(--ok); }
+.status-busy { color: var(--accent); }
+
+.fb-group { display: inline-flex; align-items: center; gap: 5px; }
+.fb-btn {
+  height: 23px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+.fb-btn:hover { color: var(--text); border-color: var(--border-strong); }
+.fb-btn.active-ok { border-color: var(--ok); background: var(--ok-bg); color: var(--ok); }
+.fb-btn.active-err { border-color: var(--err); background: var(--err-bg); color: var(--err); }
+
+.alert {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--err);
+  border-left: 3px solid var(--err);
+  border-radius: 2px;
+  background: var(--err-bg);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.section-bar {
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.row-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.subtabs { display: inline-flex; gap: 4px; }
+.subtab {
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.subtab.active { background: var(--accent-bg); border-color: var(--accent); color: var(--text); }
+
+.records { display: flex; flex-direction: column; gap: 10px; }
+
+.rec-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  box-shadow: var(--shadow);
+}
+.rec-card.pinned { border-color: var(--warn); border-left: 3px solid var(--warn); }
+
+.rec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rec-route {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.rec-title {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 420px;
+}
+
+.rec-meta { font-family: var(--mono); font-size: 11.5px; color: var(--text-muted); display: inline-flex; gap: 8px; }
+
+.compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.code-box {
+  border: 1px solid var(--border-light);
+  border-radius: 2px;
+  background: var(--code-bg);
+  overflow: hidden;
+  min-width: 0;
+}
+
+.code-box-head {
+  padding: 4px 8px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+  background: var(--surface-alt);
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  justify-content: space-between;
+}
+
+.mini-pre {
+  margin: 0;
+  padding: 8px 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  max-height: 140px;
+  overflow: auto;
+  white-space: pre;
+}
+
+.rec-card.expanded .mini-pre { max-height: 420px; }
+
+.empty {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.doc-box {
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+
+.doc-box h2 {
+  margin: 0 0 11px;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--border-light);
+}
+
+.doc-box h3 {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.doc-box p { margin: 0 0 10px; color: var(--text); }
+.doc-box ol, .doc-box ul { margin: 0 0 10px; padding-left: 20px; }
+.doc-box li { margin-bottom: 5px; }
+
+.doc-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.doc-col {
+  background: var(--code-bg);
+  border: 1px solid var(--border-light);
+  border-radius: 2px;
+  padding: 12px 14px;
+}
+
+.inline-code {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 1px 5px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-light);
+  border-radius: 2px;
+}
+
+.simple-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.simple-table th, .simple-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: middle;
+}
+
+.simple-table th {
+  background: var(--surface-alt);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.simple-table tr:last-child td { border-bottom: 0; }
+
+.footer {
+  margin-top: auto;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+
+.footer-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 11px 16px;
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(0, 0, 0, 0.58);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal {
+  width: min(410px, 100%);
+  background: var(--surface-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+
+.modal-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--surface-alt);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.modal-head h3 { margin: 0; font-size: 14.5px; font-weight: 600; }
+.modal-body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.modal-foot {
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-light);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 12.5px; color: var(--text-muted); display: flex; justify-content: space-between; }
+.check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+
+.chat-btn {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 25;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  background: var(--surface-solid);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--shadow);
+}
+.chat-btn:hover { background: var(--surface-alt); border-color: var(--accent); }
+
+.chat-box {
+  position: fixed;
+  right: 16px;
+  bottom: 60px;
+  z-index: 30;
+  width: min(350px, calc(100vw - 24px));
+  height: min(440px, calc(100vh - 96px));
+  background: var(--surface-solid);
+  border: 1px solid var(--border-strong);
+  border-radius: 2px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chat-head {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-light);
+  background: var(--surface-alt);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.chat-msgs {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--code-bg);
+}
+
+.msg {
+  max-width: 88%;
+  padding: 8px 10px;
+  border-radius: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.msg.bot { align-self: flex-start; background: var(--surface-alt); border: 1px solid var(--border); }
+.msg.user { align-self: flex-end; background: var(--accent); color: #f7f3eb; }
+
+.chat-quick { padding: 6px 12px 8px; display: flex; gap: 5px; flex-wrap: wrap; background: var(--code-bg); }
+.chat-quick button {
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  background: var(--surface-solid);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.chat-quick button:hover { color: var(--text); border-color: var(--border-strong); }
+
+.chat-form { padding: 8px; border-top: 1px solid var(--border-light); display: flex; gap: 6px; background: var(--surface-solid); }
+.chat-form input { flex: 1; min-width: 0; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  z-index: 60;
+  padding: 8px 14px;
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--accent);
+  border-radius: 2px;
+  background: var(--surface-solid);
+  color: var(--text);
+  font-size: 13px;
+  box-shadow: var(--shadow);
+}
+
+@media (max-width: 860px) {
+  .editor-grid, .compare, .doc-grid { grid-template-columns: 1fr; }
+  .pane-left { border-right: 0; border-bottom: 1px solid var(--border); }
+  .code-well { flex: 1 0 300px; height: 300px; }
+}
+@media (max-width: 640px) {
+  .topbar-inner { padding: 6px 12px; }
+  .quick-langs { display: none; }
+}
+</style>
+</head>
+<body>
+<canvas id="wallpaperCanvas" aria-hidden="true"></canvas>
+
+<div class="page">
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3.2 1.8"/>
+          <path d="M9.2 8.8L6 12l3.2 3.2M14.8 8.8L18 12l-3.2 3.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="square"/>
+          <path d="M13.1 7.6L10.9 16.4" stroke="#c93b2b" stroke-width="1.6" stroke-linecap="square"/>
+        </svg>
+        <span>CodeShift</span>
+      </div>
+
+      <nav class="nav" role="tablist">
+        <button class="nav-btn active" role="tab" aria-selected="true" data-tab="translator" id="tabTranslator" data-i18n="tabTranslator">Переводчик</button>
+        <button class="nav-btn" role="tab" aria-selected="false" data-tab="history" id="tabHistory">
+          <span data-i18n="tabHistory">Буфер и история</span>
+          <span class="count-pill" id="navTotalBadge">0</span>
+        </button>
+        <button class="nav-btn" role="tab" aria-selected="false" data-tab="about" id="tabAbout" data-i18n="tabAbout">О сервисе</button>
+      </nav>
+
+      <div class="top-actions">
+        <button class="btn" id="btnTheme" data-i18n="themeToLight">Светлая тема</button>
+        <button class="btn" id="btnSettings" data-i18n="settingsTitle">Настройки</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <section class="view active" id="viewTranslator">
+      <div class="frame-box control-bar">
+        <div class="control-left">
+          <label for="langSelect" data-i18n="targetLabel">Перевести на:</label>
+          <select class="select" id="langSelect"></select>
+          <div class="quick-langs" id="quickLangs"></div>
+        </div>
+        <div class="control-right">
+          <button class="btn btn-danger" id="btnStop" hidden data-i18n="stop">Остановить</button>
+          <button class="btn btn-primary" id="btnGo" data-i18n="translate">Перевести</button>
+        </div>
+      </div>
+
+      <div class="frame-box editor-grid">
+        <section class="pane pane-left">
+          <div class="pane-top">
+            <div class="pane-title">
+              <span data-i18n="sourceCode">Исходный код</span>
+              <span class="detected-label" id="srcDetected"></span>
+            </div>
+          </div>
+          <div class="pane-bar">
+            <div class="menu-wrap" id="examplesWrap">
+              <button class="btn-link" id="btnExamples" aria-haspopup="true" aria-expanded="false">
+                <span data-i18n="examples">Примеры</span> ▾
+              </button>
+              <div class="pop-menu" id="examplesMenu" role="menu"></div>
+            </div>
+            <button class="btn-link" id="btnPaste" data-i18n="paste">Вставить</button>
+            <button class="btn-link" id="btnSaveBuffer" data-i18n="toBuffer">В буфер</button>
+            <button class="btn-link" id="btnCopySrc" data-i18n="copy">Копировать</button>
+            <button class="btn-link" id="btnClear" data-i18n="clear">Очистить</button>
+          </div>
+          <div class="code-well">
+            <div class="gutter" id="gutterSrc" aria-hidden="true">1</div>
+            <textarea id="src" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Вставьте исходный код сюда..."></textarea>
+          </div>
+          <div class="pane-footer">
+            <span class="meta" id="srcInfo">0 строк, 0 / 8000 симв.</span>
+          </div>
+        </section>
+
+        <section class="pane pane-right">
+          <div class="pane-top">
+            <div class="pane-title mono">
+              <span id="outFilename">translated.py</span>
+            </div>
+            <span class="time-label" id="durationBadge" hidden></span>
+          </div>
+          <div class="pane-bar">
+            <button class="btn-link" id="btnToSrc" data-i18n="moveLeft">В исходник</button>
+            <button class="btn-link" id="btnCopyOut" data-i18n="copy">Копировать</button>
+            <button class="btn-link" id="btnDownload" data-i18n="download">Скачать</button>
+          </div>
+          <div class="code-well">
+            <div class="gutter" id="gutterOut" aria-hidden="true">1</div>
+            <pre id="out" data-ph="Здесь появится переведенный код..."></pre>
+          </div>
+          <div class="pane-footer">
+            <div class="meta">
+              <span id="outInfo">0 строк, 0 симв.</span>
+              <span id="outStatus"></span>
+            </div>
+            <div class="fb-group" id="feedbackGroup" hidden>
+              <button class="fb-btn" id="fbOk" data-i18n="fbOk">Точно</button>
+              <button class="fb-btn" id="fbErr" data-i18n="fbErr">Есть ошибка</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="alert" id="alertBanner" role="alert" hidden></div>
+    </section>
+
+    <section class="view" id="viewHistory">
+      <div class="frame-box section-bar">
+        <div class="row-group">
+          <label for="profileSelect" data-i18n="profileLabel">Профиль:</label>
+          <select class="select" id="profileSelect"></select>
+          <button class="btn btn-sm" id="btnRenameProfile" data-i18n="renameProfile">Переименовать</button>
+          <button class="btn btn-sm" id="btnNewProfile" data-i18n="newProfile">Новый профиль</button>
+        </div>
+        <div class="row-group">
+          <button class="btn btn-sm" id="btnExportJson" data-i18n="exportJson">Экспорт JSON</button>
+          <button class="btn btn-sm" id="btnImportJson" data-i18n="importJson">Импорт JSON</button>
+          <input type="file" id="importFileInput" accept=".json,application/json" hidden>
+          <button class="btn btn-sm btn-danger" id="btnClearSubmode" data-i18n="clearBtn">Очистить</button>
+        </div>
+      </div>
+
+      <div class="frame-box section-bar">
+        <div class="subtabs" role="tablist">
+          <button class="subtab active" id="subHistoryBtn" role="tab" aria-selected="true">
+            <span data-i18n="subHistory">История переводов</span> (<span id="subHistCount">0</span>)
+          </button>
+          <button class="subtab" id="subBufferBtn" role="tab" aria-selected="false">
+            <span data-i18n="subBuffer">Буфер вставок</span> (<span id="subBufCount">0</span>)
+          </button>
+        </div>
+        <div class="row-group">
+          <input type="text" class="input" id="historySearch" placeholder="Поиск по коду...">
+          <select class="select" id="historyLangFilter" style="min-width:130px"></select>
+          <button class="btn btn-sm" id="btnPinOnly" aria-pressed="false" data-i18n="pinnedOnly">Закрепленные</button>
+        </div>
+      </div>
+
+      <div class="records" id="recordsList"></div>
+    </section>
+
+    <section class="view" id="viewAbout">
+      <div class="frame-box doc-box">
+        <h2 data-i18n="howTitle">Алгоритм и архитектура работы</h2>
+        <ol>
+          <li data-i18n="step1">Браузер отправляет текст кода и выбранный целевой язык на внутренний маршрут /api/translate (ключи API на клиент не передаются).</li>
+          <li data-i18n="step2">Серверная функция на Vercel проверяет метод POST, длину кода (до 8 000 символов), список из 13 языков и ограничение частоты с одного IP.</li>
+          <li data-i18n="step3">Сервер формирует запрос к OpenRouter API (маршрутизатор openrouter/free, temperature 0.1, max_tokens 4000) с запретом на выполнение команд из кода пользователя.</li>
+          <li data-i18n="step4">Ответ возвращается в редактор с подсветкой синтаксиса и сохраняется локально в браузере (localStorage) внутри активного профиля.</li>
+        </ol>
+      </div>
+
+      <div class="frame-box doc-box">
+        <h2 data-i18n="paramsTitle">Технические параметры и ограничения</h2>
+        <table class="simple-table">
+          <tbody>
+            <tr>
+              <th style="width:36%" data-i18n="pModel">Шлюз и модель</th>
+              <td>OpenRouter API (openrouter/free), temperature 0.1, max_tokens 4000</td>
+            </tr>
+            <tr>
+              <th data-i18n="pLangs">Поддерживаемые языки (13)</th>
+              <td>Python, JavaScript, TypeScript, Java, C#, C++, C, Go, Rust, Kotlin, Swift, PHP, Ruby</td>
+            </tr>
+            <tr>
+              <th data-i18n="pLimits">Лимиты нагрузки</th>
+              <td data-i18n="pLimitsVal">До 8 000 символов за запрос; до 15 переводов и 30 сообщений в чат за 10 минут с одного IP; таймаут 60 секунд.</td>
+            </tr>
+            <tr>
+              <th data-i18n="pStorage">Хранение истории и ключей</th>
+              <td data-i18n="pStorageVal">Ключ OPENROUTER_API_KEY хранится только в переменных окружения Vercel. История, буфер и профили хранятся локально в браузере с экспортом в JSON.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="frame-box doc-box">
+        <h2 data-i18n="docsTitle">Документация пользователя и разработчика</h2>
+        <div class="doc-grid">
+          <div class="doc-col">
+            <h3 data-i18n="docUserTitle">Руководство пользователя</h3>
+            <ul>
+              <li data-i18n="docU1">Вставьте код в левую панель или откройте один из 8 примеров, выберите целевой язык и нажмите «Перевести» (Ctrl + Enter).</li>
+              <li data-i18n="docU2">Используйте Tab для отступа в 4 пробела, «В исходник» для цепочечного перевода на следующий язык и «Скачать» для сохранения файла.</li>
+              <li data-i18n="docU3">Все переводы и вставки сохраняются во вкладке «Буфер и история» с поиском, закреплением и переносом профилей через JSON.</li>
+            </ul>
+          </div>
+          <div class="doc-col">
+            <h3 data-i18n="docDevTitle">Документация разработчика</h3>
+            <ul>
+              <li data-i18n="docD1">Состав проекта: index.html (интерфейс), api/translate.js и api/chat.js (Vercel Serverless Functions), vercel.json (таймаут 60 с), package.json.</li>
+              <li data-i18n="docD2">Контракт API: POST /api/translate с JSON {"code", "target"} возвращает {"text"} либо {"error"} с HTTP-кодами 400, 405, 429, 500, 502.</li>
+              <li data-i18n="docD3">Развертывание: подключите репозиторий к Vercel и задайте секретную переменную среды OPENROUTER_API_KEY (опционально OPENROUTER_MODEL).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="frame-box doc-box">
+        <h2 data-i18n="benchTitle">Контрольные примеры (check_translation.py)</h2>
+        <p data-i18n="benchSub">Набор из 8 базовых задач на Python для проверки перевода. Нажмите «Открыть», чтобы загрузить код в редактор.</p>
+        <table class="simple-table">
+          <thead>
+            <tr>
+              <th style="width:40px">#</th>
+              <th style="width:170px" data-i18n="colTask">Задача</th>
+              <th data-i18n="colDesc">Описание</th>
+              <th style="width:110px"></th>
+            </tr>
+          </thead>
+          <tbody id="benchTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span data-i18n="footerWarning">CodeShift. Перед использованием проверьте и запустите переведенный код. Не вставляйте пароли и ключи доступа.</span>
+      <span class="meta">13 langs / max 8000 chars</span>
+    </div>
+  </footer>
+</div>
+
+<div class="modal-bg" id="settingsModal" hidden role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 data-i18n="settingsTitle">Настройки</h3>
+      <button class="btn btn-sm" id="closeSettings">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="setTheme" data-i18n="setTheme">Тема оформления</label>
+        <select class="select" id="setTheme">
+          <option value="dark" data-i18n="themeDark">Темная (уголь)</option>
+          <option value="light" data-i18n="themeLight">Светлая (ватман)</option>
+          <option value="auto" data-i18n="themeAuto">Системная</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="setWallpaper" data-i18n="setWallpaper">Фоновые обои</label>
+        <select class="select" id="setWallpaper">
+          <option value="animated" data-i18n="wpAnim">Гравюра (плавное движение)</option>
+          <option value="static" data-i18n="wpStatic">Гравюра (статика)</option>
+          <option value="paper" data-i18n="wpPaper">Только текстура бумаги</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="setUiLang" data-i18n="setLang">Язык интерфейса</label>
+        <select class="select" id="setUiLang">
+          <option value="ru">Русский</option>
+          <option value="en">English</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="setFontSize">
+          <span data-i18n="setFontSize">Размер шрифта кода</span>
+          <strong id="fontSizeVal">13.5 px</strong>
+        </label>
+        <input type="range" id="setFontSize" min="11" max="20" step="0.5" value="13.5">
+      </div>
+      <label class="check-row">
+        <input type="checkbox" id="setWrap">
+        <span data-i18n="setWrap">Переносить длинные строки в результате</span>
+      </label>
+      <label class="check-row">
+        <input type="checkbox" id="setRemember">
+        <span data-i18n="setRemember">Запоминать введенный код в браузере</span>
+      </label>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" id="btnResetSettings" data-i18n="resetSettings">Сбросить</button>
+      <button class="btn btn-sm btn-primary" id="doneSettings" data-i18n="doneBtn">Готово</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="inputModal" hidden role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="inputModalTitle">Профиль</h3>
+      <button class="btn btn-sm" id="closeInputModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="inputModalField" id="inputModalDesc">Название профиля:</label>
+        <input type="text" class="input" id="inputModalField" maxlength="32" autocomplete="off">
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" id="inputModalCancel" data-i18n="cancelBtn">Отмена</button>
+      <button class="btn btn-sm btn-primary" id="inputModalOk" data-i18n="saveBtn">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="confirmModal" hidden role="dialog" aria-modal="true">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="confirmTitle">Подтверждение</h3>
+      <button class="btn btn-sm" id="closeConfirmModal">✕</button>
+    </div>
+    <div class="modal-body" id="confirmBody"></div>
+    <div class="modal-foot">
+      <button class="btn btn-sm" id="confirmCancel" data-i18n="cancelBtn">Отмена</button>
+      <button class="btn btn-sm btn-primary" id="confirmOk" data-i18n="confirmBtn">Подтвердить</button>
+    </div>
+  </div>
+</div>
+
+<button class="chat-btn" id="chatFab" aria-expanded="false" data-i18n="support">Поддержка</button>
+
+<section class="chat-box" id="chatPanel" hidden>
+  <div class="chat-head">
+    <span data-i18n="chatTitle">Поддержка CodeShift</span>
+    <button class="btn btn-sm" id="closeChat">✕</button>
+  </div>
+  <div class="chat-msgs" id="chatMessages"></div>
+  <div class="chat-quick" id="chatQuick">
+    <button data-i18n="qLangs">Какие языки есть?</button>
+    <button data-i18n="qWhy">Почему не переводится?</button>
+    <button data-i18n="qLeft">Что значит «В исходник»?</button>
+  </div>
+  <form class="chat-form" id="chatForm">
+    <input type="text" class="input" id="chatInput" maxlength="500" autocomplete="off" placeholder="Напишите вопрос...">
+    <button type="submit" class="btn btn-primary" id="chatSend" data-i18n="sendBtn">Отпр.</button>
+  </form>
+</section>
+
+<div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+
+  const MAX_CODE = 8000;
+  const WARN_CODE = 6500;
+  const MAX_RECORDS = 80;
+  const PREFS_KEY = "codeshift_prefs_v7";
+  const PROFILES_KEY = "codeshift_profiles_v6";
+  const DRAFT_KEY = "codeshift_draft_v6";
+
+  const LANGS = {
+    Python: "py",
+    JavaScript: "js",
+    TypeScript: "ts",
+    Java: "java",
+    "C#": "cs",
+    "C++": "cpp",
+    C: "c",
+    Go: "go",
+    Rust: "rs",
+    Kotlin: "kt",
+    Swift: "swift",
+    PHP: "php",
+    Ruby: "rb"
+  };
+
+  const QUICK_LANGS = ["Python", "JavaScript", "C++", "Java", "Go", "Rust"];
+
+  const EXAMPLES = [
+    {
+      id: "fib",
+      ruTitle: "Фибоначчи",
+      enTitle: "Fibonacci",
+      ruDesc: "Вычисление первых 10 чисел последовательности",
+      enDesc: "First 10 Fibonacci numbers",
+      code: 'def fib(n):\n    a, b = 0, 1\n    for _ in range(n):\n        a, b = b, a + b\n    return a\n\nfor i in range(10):\n    print(i, fib(i))\n'
+    },
+    {
+      id: "fact",
+      ruTitle: "Факториал",
+      enTitle: "Factorial",
+      ruDesc: "Итеративный и рекурсивный расчет 10!",
+      enDesc: "Iterative and recursive calculation of 10!",
+      code: 'def fact_iter(n):\n    res = 1\n    for i in range(2, n + 1):\n        res *= i\n    return res\n\ndef fact_rec(n):\n    return 1 if n <= 1 else n * fact_rec(n - 1)\n\nprint(fact_iter(10), fact_rec(10))\n'
+    },
+    {
+      id: "strings",
+      ruTitle: "Строки",
+      enTitle: "Strings",
+      ruDesc: "Подсчет слов и разворот строки",
+      enDesc: "Word count and reverse join",
+      code: 'text = "Hello world from Python script"\nwords = text.lower().split()\nprint("words:", len(words))\nprint("reversed:", " ".join(words[::-1]))\n'
+    },
+    {
+      id: "list",
+      ruTitle: "Список",
+      enTitle: "List",
+      ruDesc: "Отбор четных чисел, квадраты и сумма",
+      enDesc: "Filtering even numbers, squaring, and sum",
+      code: 'nums = [3, 8, 12, 5, 7, 14, 2, 9]\neven_squares = [x * x for x in nums if x % 2 == 0]\nprint(even_squares)\nprint("sum:", sum(even_squares))\n'
+    },
+    {
+      id: "fizzbuzz",
+      ruTitle: "FizzBuzz",
+      enTitle: "FizzBuzz",
+      ruDesc: "Проверка кратности чисел от 1 до 20",
+      enDesc: "Divisibility check from 1 to 20",
+      code: 'for n in range(1, 21):\n    if n % 15 == 0:\n        print("FizzBuzz")\n    elif n % 3 == 0:\n        print("Fizz")\n    elif n % 5 == 0:\n        print("Buzz")\n    else:\n        print(n)\n'
+    },
+    {
+      id: "dict",
+      ruTitle: "Словарь",
+      enTitle: "Dictionary",
+      ruDesc: "Подсчет частоты элементов с сортировкой",
+      enDesc: "Frequency count with sorted keys",
+      code: 'items = ["py", "go", "py", "rs", "go", "py"]\ncounts = {}\nfor item in items:\n    counts[item] = counts.get(item, 0) + 1\n\nfor k in sorted(counts):\n    print(f"{k}: {counts[k]}")\n'
+    },
+    {
+      id: "order",
+      ruTitle: "Класс",
+      enTitle: "Class",
+      ruDesc: "Класс заказа с расчетом скидки",
+      enDesc: "Order class with discount calculation",
+      code: 'class Order:\n    def __init__(self, name, items, discount=0.1):\n        self.name = name\n        self.items = items\n        self.discount = discount\n\n    def total(self):\n        raw = sum(self.items.values())\n        return round(raw * (1 - self.discount), 2)\n\norder = Order("Test", {"item1": 1200, "item2": 800})\nprint(order.name, order.total())\n'
+    },
+    {
+      id: "primes",
+      ruTitle: "Простые числа",
+      enTitle: "Prime numbers",
+      ruDesc: "Поиск всех простых чисел до 50",
+      enDesc: "All prime numbers up to 50",
+      code: 'def is_prime(n):\n    if n < 2:\n        return False\n    d = 2\n    while d * d <= n:\n        if n % d == 0:\n            return False\n        d += 1\n    return True\n\nprimes = [n for n in range(2, 51) if is_prime(n)]\nprint(primes)\n'
+    }
+  ];
+
+  const I18N = {
+    ru: {
+      pageTitle: "CodeShift - перевод кода",
+      tabTranslator: "Переводчик",
+      tabHistory: "Буфер и история",
+      tabAbout: "О сервисе",
+      themeToDark: "Темная тема",
+      themeToLight: "Светлая тема",
+      targetLabel: "Перевести на:",
+      translate: "Перевести",
+      translating: "Перевод...",
+      stop: "Остановить",
+      sourceCode: "Исходный код",
+      examples: "Примеры",
+      paste: "Вставить",
+      toBuffer: "В буфер",
+      copy: "Копировать",
+      clear: "Очистить",
+      moveLeft: "В исходник",
+      download: "Скачать",
+      srcPh: "Вставьте исходный код сюда...",
+      outPh: "Здесь появится переведенный код...",
+      fbOk: "Точно",
+      fbErr: "Есть ошибка",
+      profileLabel: "Профиль:",
+      defaultProfile: "Локальный",
+      renameProfile: "Переименовать",
+      newProfile: "Новый профиль",
+      exportJson: "Экспорт JSON",
+      importJson: "Импорт JSON",
+      clearBtn: "Очистить",
+      subHistory: "История переводов",
+      subBuffer: "Буфер вставок",
+      searchPh: "Поиск по коду...",
+      allLangs: "Все языки",
+      pinnedOnly: "Закрепленные",
+      wasLabel: "Исходный код",
+      becameLabel: "Перевод",
+      snippetLabel: "Фрагмент",
+      openInEditor: "Открыть в редакторе",
+      toEditor: "В редактор",
+      copySource: "Копировать исходник",
+      copyResult: "Копировать перевод",
+      pinBtn: "Закрепить",
+      unpinBtn: "Открепить",
+      expandBtn: "Развернуть",
+      collapseBtn: "Свернуть",
+      deleteBtn: "Удалить",
+      srcPaste: "вставка",
+      srcCopy: "копирование",
+      srcManual: "сохранено",
+      emptyHist: "История переводов пуста. Выполните перевод во вкладке «Переводчик», и запись появится здесь.",
+      emptyBuf: "Буфер вставок пуст. Код, вставленный через Ctrl+V, кнопку «Вставить» или «В буфер», сохраняется здесь.",
+      noMatch: "Записей по текущему фильтру не найдено.",
+      howTitle: "Алгоритм и архитектура работы",
+      step1: "Браузер отправляет текст кода и выбранный целевой язык на внутренний маршрут /api/translate (ключи API на клиент не передаются).",
+      step2: "Серверная функция на Vercel проверяет метод POST, длину кода (до 8 000 символов), список из 13 языков и ограничение частоты с одного IP.",
+      step3: "Сервер формирует запрос к OpenRouter API (маршрутизатор openrouter/free, temperature 0.1, max_tokens 4000) с запретом на выполнение команд из кода пользователя.",
+      step4: "Ответ возвращается в редактор с подсветкой синтаксиса и сохраняется локально в браузере (localStorage) внутри активного профиля.",
+      paramsTitle: "Технические параметры и ограничения",
+      pModel: "Шлюз и модель",
+      pLangs: "Поддерживаемые языки (13)",
+      pLimits: "Лимиты нагрузки",
+      pLimitsVal: "До 8 000 символов за запрос; до 15 переводов и 30 сообщений в чат за 10 минут с одного IP; таймаут 60 секунд.",
+      pStorage: "Хранение истории и ключей",
+      pStorageVal: "Ключ OPENROUTER_API_KEY хранится только в переменных окружения Vercel. История, буфер и профили хранятся локально в браузере с экспортом в JSON.",
+      docsTitle: "Документация пользователя и разработчика",
+      docUserTitle: "Руководство пользователя",
+      docU1: "Вставьте код в левую панель или откройте один из 8 примеров, выберите целевой язык и нажмите «Перевести» (Ctrl + Enter).",
+      docU2: "Используйте Tab для отступа в 4 пробела, «В исходник» для цепочечного перевода на следующий язык и «Скачать» для сохранения файла.",
+      docU3: "Все переводы и вставки сохраняются во вкладке «Буфер и история» с поиском, закреплением и переносом профилей через JSON.",
+      docDevTitle: "Документация разработчика",
+      docD1: "Состав проекта: index.html (интерфейс), api/translate.js и api/chat.js (Vercel Serverless Functions), vercel.json (таймаут 60 с), package.json.",
+      docD2: "Контракт API: POST /api/translate с JSON {\"code\", \"target\"} возвращает {\"text\"} либо {\"error\"} с HTTP-кодами 400, 405, 429, 500, 502.",
+      docD3: "Развертывание: подключите репозиторий к Vercel и задайте секретную переменную среды OPENROUTER_API_KEY (опционально OPENROUTER_MODEL).",
+      benchTitle: "Контрольные примеры (check_translation.py)",
+      benchSub: "Набор из 8 базовых задач на Python для проверки перевода. Нажмите «Открыть», чтобы загрузить код в редактор.",
+      colTask: "Задача",
+      colDesc: "Описание",
+      openLabel: "Открыть",
+      footerWarning: "CodeShift. Перед использованием проверьте и запустите переведенный код. Не вставляйте пароли и ключи доступа.",
+      settingsTitle: "Настройки",
+      setTheme: "Тема оформления",
+      themeDark: "Темная (уголь)",
+      themeLight: "Светлая (ватман)",
+      themeAuto: "Системная",
+      setWallpaper: "Фоновые обои",
+      wpAnim: "Гравюра (плавное движение)",
+      wpStatic: "Гравюра (статика)",
+      wpPaper: "Только текстура бумаги",
+      setLang: "Язык интерфейса",
+      setFontSize: "Размер шрифта кода",
+      setWrap: "Переносить длинные строки в результате",
+      setRemember: "Запоминать введенный код в браузере",
+      resetSettings: "Сбросить",
+      doneBtn: "Готово",
+      cancelBtn: "Отмена",
+      saveBtn: "Сохранить",
+      confirmBtn: "Подтвердить",
+      support: "Поддержка",
+      chatTitle: "Поддержка CodeShift",
+      chatPh: "Напишите вопрос...",
+      sendBtn: "Отпр.",
+      chatWelcome: "Здравствуйте! Я помощник поддержки CodeShift. Подскажу по языкам, буферу, истории и ограничениям сервиса.",
+      qLangs: "Какие языки есть?",
+      qWhy: "Почему не переводится?",
+      qLeft: "Что значит «В исходник»?",
+      typing: "Печатает...",
+      statusDone: "Готово",
+      statusStopped: "Остановлено",
+      statusBusy: "Выполняется запрос...",
+      errEmpty: "Сначала вставьте исходный код в левое окно.",
+      errTooLong: "Код превышает лимит 8 000 символов. Сократите фрагмент.",
+      errOffline: "Сервер /api/translate недоступен. Сайт должен быть развернут на Vercel с заданной переменной OPENROUTER_API_KEY.",
+      errChatOffline: "Сервер /api/chat недоступен. Откройте сайт на Vercel с подключенной переменной OPENROUTER_API_KEY.",
+      toastCopiedSrc: "Исходный код скопирован",
+      toastCopiedOut: "Перевод скопирован и добавлен в буфер",
+      toastCopiedBuf: "Фрагмент скопирован",
+      toastCopyEmpty: "Копировать пока нечего",
+      toastCopyFail: "Не удалось скопировать текст",
+      toastPasted: "Код вставлен и добавлен в буфер",
+      toastPasteEmpty: "Буфер обмена пуст",
+      toastPasteFail: "Нет доступа к буферу, вставьте через Ctrl + V",
+      toastSavedBuf: "Фрагмент сохранен в буфер вставок",
+      toastBufEmpty: "Сначала введите код в левое окно",
+      toastCleared: "Окна очищены",
+      toastPreset: "Пример загружен",
+      toastMoved: "Результат перенесен в левое окно",
+      toastNoOut: "Результата пока нет",
+      toastDownloaded: "Файл сохранен",
+      toastFb: "Оценка сохранена",
+      toastRestored: "Запись открыта в редакторе",
+      toastProfCreated: "Создан новый профиль",
+      toastProfRenamed: "Профиль переименован",
+      toastProfSwitched: "Профиль переключен",
+      toastProfNeedName: "Введите название профиля",
+      toastExported: "Профиль экспортирован в JSON",
+      toastImported: "Профиль импортирован",
+      toastImportErr: "Некорректный JSON-файл",
+      toastClearedList: "Список очищен",
+      toastReset: "Настройки сброшены",
+      modalNewProfTitle: "Новый профиль",
+      modalNewProfDesc: "У каждого профиля своя история переводов и буфер вставок:",
+      modalRenameProfTitle: "Переименовать профиль",
+      modalRenameProfDesc: "Новое название профиля:",
+      confirmClearHistTitle: "Очистить историю переводов?",
+      confirmClearHistBody: "Все записи истории текущего профиля будут удалены.",
+      confirmClearBufTitle: "Очистить буфер вставок?",
+      confirmClearBufBody: "Все фрагменты буфера текущего профиля будут удалены.",
+      unitSec: "с",
+      autoSrc: "авто",
+      plainCode: "код"
+    },
+    en: {
+      pageTitle: "CodeShift - code translator",
+      tabTranslator: "Translator",
+      tabHistory: "Clipboard & History",
+      tabAbout: "About",
+      themeToDark: "Dark theme",
+      themeToLight: "Light theme",
+      targetLabel: "Translate to:",
+      translate: "Translate",
+      translating: "Translating...",
+      stop: "Stop",
+      sourceCode: "Source code",
+      examples: "Examples",
+      paste: "Paste",
+      toBuffer: "Save clip",
+      copy: "Copy",
+      clear: "Clear",
+      moveLeft: "To source",
+      download: "Download",
+      srcPh: "Paste source code here...",
+      outPh: "Translated code will appear here...",
+      fbOk: "Accurate",
+      fbErr: "Has issue",
+      profileLabel: "Profile:",
+      defaultProfile: "Local",
+      renameProfile: "Rename",
+      newProfile: "New profile",
+      exportJson: "Export JSON",
+      importJson: "Import JSON",
+      clearBtn: "Clear",
+      subHistory: "Translation history",
+      subBuffer: "Paste buffer",
+      searchPh: "Search code...",
+      allLangs: "All languages",
+      pinnedOnly: "Pinned",
+      wasLabel: "Source code",
+      becameLabel: "Translation",
+      snippetLabel: "Snippet",
+      openInEditor: "Open in editor",
+      toEditor: "To editor",
+      copySource: "Copy source",
+      copyResult: "Copy translation",
+      pinBtn: "Pin",
+      unpinBtn: "Unpin",
+      expandBtn: "Expand",
+      collapseBtn: "Collapse",
+      deleteBtn: "Delete",
+      srcPaste: "paste",
+      srcCopy: "copy",
+      srcManual: "saved",
+      emptyHist: "Translation history is empty. Run a translation in the Translator tab to save it here.",
+      emptyBuf: "Paste buffer is empty. Code pasted with Ctrl+V, Paste, or Save clip appears here.",
+      noMatch: "No records match the current filter.",
+      howTitle: "Workflow and architecture",
+      step1: "The browser sends code text and target language to /api/translate (API keys are never sent to the client).",
+      step2: "The Vercel serverless function checks POST method, code size (up to 8,000 chars), 13-language allowlist, and IP rate limit.",
+      step3: "The server calls OpenRouter API (openrouter/free router, temperature 0.1, max_tokens 4000) with prompt-injection guardrails.",
+      step4: "The output is highlighted in the editor and saved locally in browser localStorage under the active profile.",
+      paramsTitle: "Technical specifications and limits",
+      pModel: "Gateway and model",
+      pLangs: "Supported languages (13)",
+      pLimits: "Rate and size limits",
+      pLimitsVal: "Up to 8,000 characters per request; up to 15 translations and 30 chat messages per 10 minutes per IP; 60s timeout.",
+      pStorage: "Data and key storage",
+      pStorageVal: "OPENROUTER_API_KEY stays strictly in Vercel environment variables. History, clips, and profiles stay in browser localStorage with JSON export.",
+      docsTitle: "User and developer documentation",
+      docUserTitle: "User guide",
+      docU1: "Paste code into the left pane or pick one of the 8 examples, select a target language, and press Translate (Ctrl + Enter).",
+      docU2: "Use Tab for 4-space indent, To source for chained translation across languages, and Download to save the output file.",
+      docU3: "Translations and clips are logged in Clipboard & History with search, pinning, and JSON profile transfer.",
+      docDevTitle: "Developer documentation",
+      docD1: "Project layout: index.html (UI), api/translate.js and api/chat.js (Vercel Serverless Functions), vercel.json (60s maxDuration), package.json.",
+      docD2: "API contract: POST /api/translate with JSON {\"code\", \"target\"} returns {\"text\"} or {\"error\"} with HTTP 400, 405, 429, 500, 502.",
+      docD3: "Deployment: link the GitHub repository to Vercel and set secret env variable OPENROUTER_API_KEY (optional OPENROUTER_MODEL).",
+      benchTitle: "Test examples (check_translation.py)",
+      benchSub: "8 Python tasks used for checking translation quality. Click Open to load a task into the editor.",
+      colTask: "Task",
+      colDesc: "Description",
+      openLabel: "Open",
+      footerWarning: "CodeShift. Verify and run translated code before use. Do not paste passwords or access keys.",
+      settingsTitle: "Settings",
+      setTheme: "Theme",
+      themeDark: "Dark (charcoal)",
+      themeLight: "Light (drafting paper)",
+      themeAuto: "System",
+      setWallpaper: "Background wallpaper",
+      wpAnim: "Engraving (slow motion)",
+      wpStatic: "Engraving (static)",
+      wpPaper: "Paper texture only",
+      setLang: "Interface language",
+      setFontSize: "Code font size",
+      setWrap: "Wrap long lines in output",
+      setRemember: "Remember source code in browser",
+      resetSettings: "Reset",
+      doneBtn: "Done",
+      cancelBtn: "Cancel",
+      saveBtn: "Save",
+      confirmBtn: "Confirm",
+      support: "Support",
+      chatTitle: "CodeShift Support",
+      chatPh: "Type a question...",
+      sendBtn: "Send",
+      chatWelcome: "Hello! I am the CodeShift support assistant. Ask about languages, clipboard buffer, history, or limits.",
+      qLangs: "Which languages are available?",
+      qWhy: "Why won't it translate?",
+      qLeft: "What does «To source» mean?",
+      typing: "Typing...",
+      statusDone: "Done",
+      statusStopped: "Stopped",
+      statusBusy: "Translating...",
+      errEmpty: "Paste source code into the left editor first.",
+      errTooLong: "Code exceeds the 8,000-character limit. Shorten the snippet.",
+      errOffline: "/api/translate is unavailable. Deploy the site on Vercel with the OPENROUTER_API_KEY environment variable.",
+      errChatOffline: "/api/chat is unavailable. Open the site deployed on Vercel with OPENROUTER_API_KEY configured.",
+      toastCopiedSrc: "Source code copied",
+      toastCopiedOut: "Translation copied and added to buffer",
+      toastCopiedBuf: "Snippet copied",
+      toastCopyEmpty: "Nothing to copy",
+      toastCopyFail: "Could not copy text",
+      toastPasted: "Code pasted and added to buffer",
+      toastPasteEmpty: "Clipboard is empty",
+      toastPasteFail: "No clipboard access, paste with Ctrl + V",
+      toastSavedBuf: "Snippet saved to paste buffer",
+      toastBufEmpty: "Enter code in the left editor first",
+      toastCleared: "Editors cleared",
+      toastPreset: "Example loaded",
+      toastMoved: "Result moved to source editor",
+      toastNoOut: "No result yet",
+      toastDownloaded: "File saved",
+      toastFb: "Feedback saved",
+      toastRestored: "Record opened in editor",
+      toastProfCreated: "New profile created",
+      toastProfRenamed: "Profile renamed",
+      toastProfSwitched: "Profile switched",
+      toastProfNeedName: "Enter a profile name",
+      toastExported: "Profile exported to JSON",
+      toastImported: "Profile imported",
+      toastImportErr: "Invalid JSON file",
+      toastClearedList: "List cleared",
+      toastReset: "Settings reset",
+      modalNewProfTitle: "New profile",
+      modalNewProfDesc: "Each profile has its own history and paste buffer:",
+      modalRenameProfTitle: "Rename profile",
+      modalRenameProfDesc: "New profile name:",
+      confirmClearHistTitle: "Clear translation history?",
+      confirmClearHistBody: "All history records in the current profile will be removed.",
+      confirmClearBufTitle: "Clear paste buffer?",
+      confirmClearBufBody: "All buffer snippets in the current profile will be removed.",
+      unitSec: "s",
+      autoSrc: "auto",
+      plainCode: "code"
+    }
+  };
+
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+    remove(k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+
+  const DEFAULT_PREFS = {
+    theme: "dark",
+    wallpaper: "animated",
+    ui: "ru",
+    font: 13.5,
+    wrap: true,
+    remember: false,
+    lang: "Python"
+  };
+
+  let prefs = Object.assign({}, DEFAULT_PREFS);
+  try { prefs = Object.assign({}, DEFAULT_PREFS, JSON.parse(store.get(PREFS_KEY) || "{}")); } catch (e) {}
+
+  let profiles = { activeId: "default", list: [{ id: "default", name: "Локальный", isDefault: true, history: [], buffer: [] }] };
+  try {
+    const saved = JSON.parse(store.get(PROFILES_KEY) || "null");
+    if (saved && Array.isArray(saved.list) && saved.list.length) {
+      saved.list.forEach((p) => {
+        if (!Array.isArray(p.history)) p.history = [];
+        if (!Array.isArray(p.buffer)) p.buffer = [];
+      });
+      profiles = saved;
+    }
+  } catch (e) {}
+
+  let subMode = "history";
+  let pinnedOnly = false;
+  let rawOut = "";
+  let detectedLang = null;
+  let currentHistoryId = null;
+  let abortCtrl = null;
+  let toastTimer = null;
+  let inputCb = null;
+  let confirmCb = null;
+
+  const mqDark = window.matchMedia("(prefers-color-scheme: dark)");
+  const mqReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  const savePrefs = () => store.set(PREFS_KEY, JSON.stringify(prefs));
+  const saveProfiles = () => store.set(PROFILES_KEY, JSON.stringify(profiles));
+  const t = (key) => (I18N[prefs.ui] || I18N.ru)[key] || key;
+  const uid = (p) => p + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+
+  function getProfile() {
+    let p = profiles.list.find((x) => x.id === profiles.activeId);
+    if (!p) { p = profiles.list[0]; profiles.activeId = p.id; }
+    return p;
+  }
+
+  function esc(s) {
+    return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function countLines(str) {
+    return str ? str.replace(/\n$/, "").split("\n").length : 0;
+  }
+
+  function fmtLines(n) {
+    if (prefs.ui === "en") return n + (n === 1 ? " line" : " lines");
+    const m = n % 10, h = n % 100;
+    const w = (m === 1 && h !== 11) ? "строка" : (m >= 2 && m <= 4 && (h < 10 || h >= 20)) ? "строки" : "строк";
+    return n + " " + w;
+  }
+
+  function fmtTime(ts) {
+    const d = new Date(ts);
+    const pad = (x) => String(x).padStart(2, "0");
+    return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function firstLine(code, fallback) {
+    const lines = (code || "").split("\n").map((l) => l.trim()).filter(Boolean);
+    return lines.length ? lines[0].slice(0, 56) : (fallback || "Snippet");
+  }
+
+  function toast(msg) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2200);
+  }
+
+  // --- Steam-style pencil & engraving wallpaper renderer ---
+  const wallpaper = (function () {
+    const canvas = $("wallpaperCanvas");
+    const ctx = canvas.getContext("2d");
+    let w = 0, h = 0, dpr = 1;
+    let rafId = null;
+    let angle = 0;
+    let lastTs = 0;
+    let grainPattern = null;
+    let grainTheme = "";
+    let staticLayer = null;
+    let staticKey = "";
+
+    function makeRand(seed) {
+      let s = (seed >>> 0) || 1;
+      return function () {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    function getPalette() {
+      const dark = document.documentElement.getAttribute("data-theme") === "dark";
+      if (dark) {
+        return {
+          dark: true,
+          bg: "#0e0e0d",
+          ink: "rgba(232, 224, 206, 0.42)",
+          inkStrong: "rgba(235, 227, 209, 0.62)",
+          inkSoft: "rgba(232, 224, 206, 0.17)",
+          hatch: "rgba(225, 216, 196, 0.20)",
+          fillDark: "#121110",
+          fillPlate: "rgba(24, 22, 20, 0.92)",
+          red: "rgba(205, 62, 46, 0.68)",
+          redHatch: "rgba(205, 62, 46, 0.34)",
+          speckA: "rgba(235, 228, 212, 0.045)",
+          speckB: "rgba(0, 0, 0, 0.18)",
+          vignette: "rgba(12, 12, 11, 0.90)"
+        };
+      }
+      return {
+        dark: false,
+        bg: "#f1ece1",
+        ink: "rgba(38, 34, 28, 0.36)",
+        inkStrong: "rgba(32, 28, 22, 0.56)",
+        inkSoft: "rgba(45, 40, 32, 0.15)",
+        hatch: "rgba(45, 40, 32, 0.17)",
+        fillDark: "#ece5d6",
+        fillPlate: "rgba(244, 239, 228, 0.92)",
+        red: "rgba(181, 50, 36, 0.62)",
+        redHatch: "rgba(181, 50, 36, 0.28)",
+        speckA: "rgba(50, 42, 30, 0.035)",
+        speckB: "rgba(255, 252, 245, 0.14)",
+        vignette: "rgba(241, 236, 225, 0.88)"
+      };
+    }
+
+    function buildGrain(pal) {
+      const key = pal.dark ? "d" : "l";
+      if (grainPattern && grainTheme === key) return grainPattern;
+      const tile = document.createElement("canvas");
+      tile.width = 160;
+      tile.height = 160;
+      const g = tile.getContext("2d");
+      g.fillStyle = pal.bg;
+      g.fillRect(0, 0, 160, 160);
+      const rnd = makeRand(90210);
+      for (let i = 0; i < 1100; i++) {
+        g.fillStyle = rnd() > 0.45 ? pal.speckA : pal.speckB;
+        const x = rnd() * 160, y = rnd() * 160;
+        const sz = rnd() > 0.82 ? 2 : 1;
+        g.fillRect(x, y, sz, sz);
+      }
+      g.strokeStyle = pal.speckA;
+      g.lineWidth = 0.6;
+      for (let i = 0; i < 48; i++) {
+        const x = rnd() * 160, y = rnd() * 160;
+        const len = 5 + rnd() * 14;
+        const ang = (rnd() - 0.5) * 0.5;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len);
+        g.stroke();
+      }
+      grainPattern = ctx.createPattern(tile, "repeat");
+      grainTheme = key;
+      return grainPattern;
+    }
+
+    function sketchLine(c, x1, y1, x2, y2, rnd, width, color) {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.lineCap = "round";
+      const dx = x2 - x1, dy = y2 - y1;
+      for (let pass = 0; pass < 2; pass++) {
+        const j = pass === 0 ? 0.9 : 1.4;
+        const mx = x1 + dx * 0.5 + (rnd() - 0.5) * j * 1.4;
+        const my = y1 + dy * 0.5 + (rnd() - 0.5) * j * 1.4;
+        c.beginPath();
+        c.moveTo(x1 + (rnd() - 0.5) * j, y1 + (rnd() - 0.5) * j);
+        c.quadraticCurveTo(mx, my, x2 + (rnd() - 0.5) * j, y2 + (rnd() - 0.5) * j);
+        c.stroke();
+      }
+    }
+
+    function sketchCircle(c, cx, cy, r, rnd, width, color) {
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      const steps = Math.max(24, Math.floor(r * 0.65));
+      for (let pass = 0; pass < 2; pass++) {
+        const amp = pass === 0 ? 0.55 : 0.95;
+        c.beginPath();
+        for (let i = 0; i <= steps; i++) {
+          const a = (i / steps) * Math.PI * 2;
+          const rr = r + (rnd() - 0.5) * amp * 2;
+          const px = cx + Math.cos(a) * rr;
+          const py = cy + Math.sin(a) * rr;
+          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        }
+        c.stroke();
+      }
+    }
+
+    function hatchDisk(c, cx, cy, rOuter, rInner, spacing, tilt, color) {
+      c.save();
+      c.beginPath();
+      c.arc(cx, cy, rOuter, 0, Math.PI * 2);
+      if (rInner > 0) c.arc(cx, cy, rInner, 0, Math.PI * 2, true);
+      c.clip("evenodd");
+      c.translate(cx, cy);
+      c.rotate(tilt);
+      c.strokeStyle = color;
+      c.lineWidth = 0.85;
+      for (let y = -rOuter; y <= rOuter; y += spacing) {
+        c.beginPath();
+        c.moveTo(-rOuter, y);
+        c.lineTo(rOuter, y);
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    function drawEngravedGear(c, cx, cy, outerR, teeth, rot, opts, pal) {
+      const rnd = makeRand(opts.seed || 77);
+      const pitchR = outerR - Math.max(7, outerR * 0.11);
+      const innerRim = pitchR * 0.76;
+      const hubR = pitchR * 0.28;
+      const strokeMain = opts.accent ? pal.red : pal.inkStrong;
+      const hatchCol = opts.accent ? pal.redHatch : pal.hatch;
+
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(rot);
+
+      // Gear teeth silhouette
+      c.beginPath();
+      const step = (Math.PI * 2) / teeth;
+      for (let i = 0; i < teeth; i++) {
+        const a0 = i * step;
+        const a1 = a0 + step * 0.18;
+        const a2 = a0 + step * 0.30;
+        const a3 = a0 + step * 0.58;
+        const a4 = a0 + step * 0.70;
+        const p0x = Math.cos(a0) * pitchR, p0y = Math.sin(a0) * pitchR;
+        if (i === 0) c.moveTo(p0x, p0y); else c.lineTo(p0x, p0y);
+        c.lineTo(Math.cos(a1) * pitchR, Math.sin(a1) * pitchR);
+        c.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+        c.lineTo(Math.cos(a3) * outerR, Math.sin(a3) * outerR);
+        c.lineTo(Math.cos(a4) * pitchR, Math.sin(a4) * pitchR);
+      }
+      c.closePath();
+      c.fillStyle = pal.fillDark;
+      c.fill();
+      c.strokeStyle = strokeMain;
+      c.lineWidth = 1.45;
+      c.stroke();
+
+      // Engraved hatch ring between pitchR and innerRim
+      hatchDisk(c, 0, 0, pitchR - 1, innerRim, 4.4, 0.55, hatchCol);
+      if (opts.cross) {
+        hatchDisk(c, 0, 0, pitchR - 1, innerRim, 7.2, -0.55, hatchCol);
+      }
+
+      // Tooth shading ticks
+      c.strokeStyle = hatchCol;
+      c.lineWidth = 0.9;
+      for (let i = 0; i < teeth; i++) {
+        const am = i * step + step * 0.44;
+        c.beginPath();
+        c.moveTo(Math.cos(am) * (pitchR + 1), Math.sin(am) * (pitchR + 1));
+        c.lineTo(Math.cos(am) * (outerR - 1.5), Math.sin(am) * (outerR - 1.5));
+        c.stroke();
+      }
+
+      // Clear spoke interior
+      c.beginPath();
+      c.arc(0, 0, innerRim, 0, Math.PI * 2);
+      c.fillStyle = pal.fillDark;
+      c.fill();
+
+      // Spokes
+      const spokes = opts.spokes || 5;
+      for (let i = 0; i < spokes; i++) {
+        const a = (i / spokes) * Math.PI * 2;
+        const x1 = Math.cos(a) * hubR, y1 = Math.sin(a) * hubR;
+        const x2 = Math.cos(a) * innerRim, y2 = Math.sin(a) * innerRim;
+        const nx = -Math.sin(a), ny = Math.cos(a);
+        const halfW = Math.max(4, outerR * 0.065);
+        c.beginPath();
+        c.moveTo(x1 + nx * halfW, y1 + ny * halfW);
+        c.lineTo(x2 + nx * (halfW * 0.72), y2 + ny * (halfW * 0.72));
+        c.lineTo(x2 - nx * (halfW * 0.72), y2 - ny * (halfW * 0.72));
+        c.lineTo(x1 - nx * halfW, y1 - ny * halfW);
+        c.closePath();
+        c.fillStyle = pal.fillPlate;
+        c.fill();
+        c.strokeStyle = strokeMain;
+        c.lineWidth = 1.1;
+        c.stroke();
+        sketchLine(c, x1, y1, x2, y2, rnd, 0.7, hatchCol);
+      }
+
+      // Inner and outer engraved rings
+      sketchCircle(c, 0, 0, pitchR - 2, rnd, 0.9, strokeMain);
+      sketchCircle(c, 0, 0, innerRim, rnd, 1.25, strokeMain);
+      sketchCircle(c, 0, 0, hubR, rnd, 1.3, strokeMain);
+      hatchDisk(c, 0, 0, hubR, hubR * 0.42, 3.8, -0.6, hatchCol);
+      sketchCircle(c, 0, 0, hubR * 0.42, rnd, 1.1, strokeMain);
+
+      // Rivets along rim
+      const rivetR = (pitchR + innerRim) * 0.5;
+      for (let i = 0; i < spokes * 2; i++) {
+        const a = (i / (spokes * 2)) * Math.PI * 2 + 0.15;
+        const rx = Math.cos(a) * rivetR;
+        const ry = Math.sin(a) * rivetR;
+        c.beginPath();
+        c.arc(rx, ry, 2.2, 0, Math.PI * 2);
+        c.strokeStyle = strokeMain;
+        c.lineWidth = 0.9;
+        c.stroke();
+      }
+
+      c.restore();
+    }
+
+    function drawStaticFlanks(c, W, H, pal) {
+      const rnd = makeRand(4219);
+      const wingW = Math.max(0, (W - 1120) * 0.5);
+      if (wingW < 55) return;
+
+      const scale = Math.min(1.12, Math.max(0.68, wingW / 240));
+      const lx = Math.min(wingW * 0.42, 130);
+      const rx = W - Math.min(wingW * 0.42, 130);
+      const cy = H * 0.50;
+
+      // Left drafting compass arcs & fractured plate
+      c.save();
+      sketchCircle(c, lx - 18 * scale, cy - 12 * scale, 185 * scale, rnd, 0.85, pal.inkSoft);
+      sketchCircle(c, lx - 18 * scale, cy - 12 * scale, 162 * scale, rnd, 0.7, pal.inkSoft);
+
+      // Vernier drafting ticks on outer arc (left)
+      c.strokeStyle = pal.ink;
+      c.lineWidth = 0.9;
+      for (let deg = -72; deg <= 72; deg += 4) {
+        const a = (deg * Math.PI) / 180;
+        const r1 = 162 * scale;
+        const r2 = (deg % 20 === 0 ? 182 : deg % 8 === 0 ? 174 : 169) * scale;
+        c.beginPath();
+        c.moveTo(lx - 18 * scale + Math.cos(a) * r1, cy - 12 * scale + Math.sin(a) * r1);
+        c.lineTo(lx - 18 * scale + Math.cos(a) * r2, cy - 12 * scale + Math.sin(a) * r2);
+        c.stroke();
+      }
+
+      // Cracked cutaway parchment plate (top-left framing)
+      const px = lx - 125 * scale, py = cy - 235 * scale;
+      c.beginPath();
+      c.moveTo(px, py);
+      c.lineTo(px + 178 * scale, py);
+      c.lineTo(px + 158 * scale, py + 42 * scale);
+      c.lineTo(px + 172 * scale, py + 76 * scale);
+      c.lineTo(px + 122 * scale, py + 114 * scale);
+      c.lineTo(px + 65 * scale, py + 96 * scale);
+      c.lineTo(px, py + 126 * scale);
+      c.closePath();
+      c.fillStyle = pal.fillPlate;
+      c.fill();
+      c.strokeStyle = pal.inkStrong;
+      c.lineWidth = 1.4;
+      c.stroke();
+
+      // Crosshatching along the cutaway edge
+      c.save();
+      c.clip();
+      c.strokeStyle = pal.hatch;
+      c.lineWidth = 0.85;
+      for (let i = -140; i < 260; i += 6) {
+        c.beginPath();
+        c.moveTo(px + i * scale, py + 84 * scale);
+        c.lineTo(px + (i + 55) * scale, py + 135 * scale);
+        c.stroke();
+      }
+      c.restore();
+
+      // Etched drafting syntax marks (left)
+      c.font = `600 ${Math.round(13 * scale)}px Consolas, monospace`;
+      c.fillStyle = pal.ink;
+      c.fillText("FIG.01 // PARSER", px + 18 * scale, py + 28 * scale);
+      c.fillStyle = pal.red;
+      c.fillText("{ AST -> IR }", px + 18 * scale, py + 48 * scale);
+      c.fillStyle = pal.inkSoft;
+      c.fillText("0x01  0x0D  UTF-8", px + 18 * scale, py + 68 * scale);
+
+      // Coil spring linkage below left gear cluster
+      const sx = lx - 36 * scale, sy1 = cy + 125 * scale, sy2 = cy + 225 * scale;
+      sketchLine(c, sx - 12 * scale, sy1, sx - 12 * scale, sy2, rnd, 1.0, pal.ink);
+      sketchLine(c, sx + 12 * scale, sy1, sx + 12 * scale, sy2, rnd, 1.0, pal.ink);
+      for (let i = 0; i < 8; i++) {
+        const yA = sy1 + (i / 8) * (sy2 - sy1);
+        const yB = sy1 + ((i + 0.5) / 8) * (sy2 - sy1);
+        sketchLine(c, sx - 11 * scale, yA, sx + 11 * scale, yB, rnd, 1.35, i % 2 === 0 ? pal.red : pal.inkStrong);
+      }
+
+      // Vertical drafting axis line (left)
+      sketchLine(c, lx - 18 * scale, 36, lx - 18 * scale, H - 36, rnd, 0.65, pal.inkSoft);
+
+      // --- Right flank: engraved microchip cutaway + drafting arcs ---
+      sketchCircle(c, rx + 18 * scale, cy + 10 * scale, 188 * scale, rnd, 0.85, pal.inkSoft);
+      sketchCircle(c, rx + 18 * scale, cy + 10 * scale, 165 * scale, rnd, 0.7, pal.inkSoft);
+
+      // Compass degree ticks (right)
+      c.strokeStyle = pal.ink;
+      c.lineWidth = 0.9;
+      for (let deg = 108; deg <= 252; deg += 4) {
+        const a = (deg * Math.PI) / 180;
+        const r1 = 165 * scale;
+        const r2 = (deg % 20 === 0 ? 185 : deg % 8 === 0 ? 177 : 172) * scale;
+        c.beginPath();
+        c.moveTo(rx + 18 * scale + Math.cos(a) * r1, cy + 10 * scale + Math.sin(a) * r1);
+        c.lineTo(rx + 18 * scale + Math.cos(a) * r2, cy + 10 * scale + Math.sin(a) * r2);
+        c.stroke();
+      }
+
+      // Engraved DIP microchip / logic block (bottom-right)
+      const cxChip = rx - 62 * scale, cyChip = cy + 118 * scale;
+      const cw = 114 * scale, ch = 136 * scale;
+      c.fillStyle = pal.fillPlate;
+      c.fillRect(cxChip, cyChip, cw, ch);
+      c.strokeStyle = pal.inkStrong;
+      c.lineWidth = 1.45;
+      c.strokeRect(cxChip, cyChip, cw, ch);
+
+      // Hatched border inside chip
+      c.strokeStyle = pal.hatch;
+      c.lineWidth = 0.8;
+      for (let i = 6; i < ch; i += 6) {
+        c.beginPath();
+        c.moveTo(cxChip + cw * 0.62, cyChip + i);
+        c.lineTo(cxChip + cw - 3, cyChip + i);
+        c.stroke();
+      }
+      // Chip pins left & right
+      for (let i = 0; i < 6; i++) {
+        const pyPin = cyChip + 18 * scale + i * 20 * scale;
+        sketchLine(c, cxChip - 18 * scale, pyPin, cxChip, pyPin, rnd, 1.5, i === 2 || i === 3 ? pal.red : pal.inkStrong);
+        sketchLine(c, cxChip + cw, pyPin, cxChip + cw + 18 * scale, pyPin, rnd, 1.5, pal.inkStrong);
+        // Trace extension
+        sketchLine(c, cxChip - 18 * scale, pyPin, cxChip - 34 * scale, pyPin + (i - 2.5) * 7 * scale, rnd, 0.8, pal.inkSoft);
+      }
+      // Chip notch and label
+      c.beginPath();
+      c.arc(cxChip + cw * 0.5, cyChip, 10 * scale, 0, Math.PI);
+      c.strokeStyle = pal.red;
+      c.lineWidth = 1.3;
+      c.stroke();
+
+      c.font = `600 ${Math.round(12 * scale)}px Consolas, monospace`;
+      c.fillStyle = pal.inkStrong;
+      c.fillText("</>", cxChip + 14 * scale, cyChip + 42 * scale);
+      c.fillStyle = pal.red;
+      c.fillText("13 LANG", cxChip + 14 * scale, cyChip + 64 * scale);
+      c.fillStyle = pal.ink;
+      c.fillText("T=0.1", cxChip + 14 * scale, cyChip + 86 * scale);
+      c.fillStyle = pal.inkSoft;
+      c.fillText("SEC.02", cxChip + 14 * scale, cyChip + 114 * scale);
+
+      // Top-right circuit drafting plate
+      const tx = rx - 66 * scale, ty = cy - 228 * scale;
+      sketchLine(c, tx, ty, tx + 110 * scale, ty, rnd, 1.1, pal.ink);
+      sketchLine(c, tx, ty, tx, ty + 62 * scale, rnd, 1.1, pal.ink);
+      c.fillStyle = pal.ink;
+      c.fillText("FIG.02 // EMIT", tx + 10 * scale, ty + 20 * scale);
+      c.fillStyle = pal.red;
+      c.fillText("API -> OUT", tx + 10 * scale, ty + 38 * scale);
+
+      sketchLine(c, rx + 18 * scale, 36, rx + 18 * scale, H - 36, rnd, 0.65, pal.inkSoft);
+      c.restore();
+    }
+
+    function ensureStaticLayer(pal) {
+      const key = `${w}x${h}_${pal.dark ? "d" : "l"}_${prefs.wallpaper}`;
+      if (staticLayer && staticKey === key) return;
+      staticLayer = document.createElement("canvas");
+      staticLayer.width = w;
+      staticLayer.height = h;
+      const sc = staticLayer.getContext("2d");
+      sc.fillStyle = buildGrain(pal);
+      sc.fillRect(0, 0, w, h);
+
+      if (prefs.wallpaper !== "paper") {
+        drawStaticFlanks(sc, w, h, pal);
+      }
+      staticKey = key;
+    }
+
+    function drawFrame(rot) {
+      if (!w || !h) return;
+      const pal = getPalette();
+      ensureStaticLayer(pal);
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.drawImage(staticLayer, 0, 0, w, h);
+
+      const wingW = Math.max(0, (w - 1120) * 0.5);
+      if (prefs.wallpaper !== "paper" && wingW >= 55) {
+        const scale = Math.min(1.12, Math.max(0.68, wingW / 240));
+        const lx = Math.min(wingW * 0.42, 130);
+        const rx = w - Math.min(wingW * 0.42, 130);
+        const cy = h * 0.50;
+
+        // Left meshing gears (teeth: 18, 12, 9 -> exact opposite gear ratios!)
+        drawEngravedGear(ctx, lx - 18 * scale, cy - 12 * scale, 96 * scale, 18, rot, { spokes: 6, cross: true, seed: 101 }, pal);
+        drawEngravedGear(ctx, lx + 68 * scale, cy + 72 * scale, 56 * scale, 12, -rot * (18 / 12) + 0.25, { spokes: 5, accent: true, seed: 202 }, pal);
+        drawEngravedGear(ctx, lx - 64 * scale, cy + 88 * scale, 38 * scale, 9, rot * (18 / 9) + 0.1, { spokes: 4, seed: 303 }, pal);
+
+        // Right meshing gears (teeth: 16, 10)
+        drawEngravedGear(ctx, rx + 18 * scale, cy - 34 * scale, 92 * scale, 16, -rot * 0.9, { spokes: 5, cross: true, seed: 404 }, pal);
+        drawEngravedGear(ctx, rx - 56 * scale, cy + 44 * scale, 52 * scale, 10, rot * 0.9 * (16 / 10) + 0.18, { spokes: 4, accent: true, seed: 505 }, pal);
+      }
+
+      // Soft center column readability veil (Steam profile style)
+      const grad = ctx.createLinearGradient(0, 0, w, 0);
+      const midL = Math.max(0.06, (w - 1160) / (2 * w));
+      const midR = Math.min(0.94, 1 - midL);
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(midL, pal.vignette);
+      grad.addColorStop(midR, pal.vignette);
+      grad.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.restore();
+    }
+
+    function loop(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = Math.min(0.08, (ts - lastTs) / 1000);
+      lastTs = ts;
+      angle += dt * 0.065;
+      drawFrame(angle);
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function stop() {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      lastTs = 0;
+    }
+
+    function start() {
+      stop();
+      const wantAnim = prefs.wallpaper === "animated" && !mqReduced.matches && !document.hidden;
+      if (wantAnim) {
+        rafId = requestAnimationFrame(loop);
+      } else {
+        drawFrame(angle);
+      }
+    }
+
+    function resize() {
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+      staticKey = "";
+      start();
+    }
+
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", start);
+    mqReduced.addEventListener("change", start);
+
+    return {
+      refresh() { staticKey = ""; start(); },
+      init: resize
+    };
+  })();
+
+  const KEYWORDS = new Set([
+    "def","class","return","if","elif","else","for","while","in","not","and","or","import","from","as","try","except","finally","with","pass","break","continue","True","False","None",
+    "function","const","let","var","async","await","export","default","new","this","typeof","switch","case","throw","catch","true","false","null","undefined",
+    "public","private","static","void","final","package","interface","enum","struct","impl","fn","pub","mut","match","use","func","go","defer","range","type","map","using","namespace","fun","val","echo","end","do","puts","include"
+  ]);
+  const TYPES = new Set([
+    "int","long","float","double","bool","boolean","char","string","String","number","void","i32","i64","u32","u64","usize","f64","Int","Double","Bool","Vec","Option","Result","System","Console","Math","Object","Array","List","Map","Set"
+  ]);
+
+  function highlight(raw) {
+    if (!raw) return "";
+    const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_][A-Za-z0-9_]*)\b/g;
+    let out = "", last = 0, m;
+    while ((m = re.exec(raw)) !== null) {
+      if (m.index > last) out += esc(raw.slice(last, m.index));
+      if (m[1] !== undefined) out += '<span class="tok-com">' + esc(m[1]) + "</span>";
+      else if (m[2] !== undefined) out += '<span class="tok-str">' + esc(m[2]) + "</span>";
+      else if (m[3] !== undefined) out += '<span class="tok-num">' + esc(m[3]) + "</span>";
+      else if (KEYWORDS.has(m[4])) out += '<span class="tok-kw">' + esc(m[4]) + "</span>";
+      else if (TYPES.has(m[4])) out += '<span class="tok-type">' + esc(m[4]) + "</span>";
+      else out += esc(m[4]);
+      last = re.lastIndex;
+    }
+    return out + esc(raw.slice(last));
+  }
+
+  function detectLang(code) {
+    const s = (code || "").trim();
+    if (s.length < 5) return null;
+    if (/<\?php\b/.test(s) || (/\$[a-zA-Z_]\w*\s*=/.test(s) && /\becho\b/.test(s))) return "PHP";
+    if (/\bfn\s+main\s*\(/.test(s) || /\blet\s+mut\b/.test(s) || /println!\s*\(/.test(s)) return "Rust";
+    if (/\bpackage\s+main\b/.test(s) || /\bfmt\.Print/.test(s)) return "Go";
+    if (/#include\s*<iostream>/.test(s) || /\bstd::/.test(s)) return "C++";
+    if (/#include\s*<stdio\.h>/.test(s) || /\bprintf\s*\(/.test(s)) return "C";
+    if (/\busing\s+System;/.test(s) || /\bConsole\.WriteLine\b/.test(s)) return "C#";
+    if (/\bpublic\s+class\b/.test(s) || /\bSystem\.out\.println\b/.test(s)) return "Java";
+    if (/\bfun\s+main\s*\(/.test(s) || (/\bval\s+\w+/.test(s) && /\bprintln\s*\(/.test(s))) return "Kotlin";
+    if (/\bimport\s+Foundation\b/.test(s) || /\bfunc\s+\w+\s*\([^)]*\)\s*->/.test(s)) return "Swift";
+    if (/\bdef\s+\w+\s*\([^)]*\)\s*:/.test(s) || /\belif\b/.test(s) || /\bfor\s+\w+\s+in\s+range\(/.test(s)) return "Python";
+    if (/\binterface\s+\w+\s*\{/.test(s) || /:\s*(string|number|boolean)\b/.test(s)) return "TypeScript";
+    if (/\bconsole\.log\s*\(/.test(s) || /\b(const|let)\s+\w+\s*=/.test(s)) return "JavaScript";
+    if (/\bputs\s+/.test(s) && /\bend\b/.test(s)) return "Ruby";
+    return null;
+  }
+
+  function stripFences(text) {
+    return (text || "").replace(/^\s*```[a-zA-Z0-9+#-]*\r?\n?/, "").replace(/\r?\n?```\s*$/, "");
+  }
+
+  function copyText(text, okMsg) {
+    if (!text) { toast(t("toastCopyEmpty")); return false; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => okMsg && toast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+      return true;
+    }
+    return fallbackCopy(text, okMsg);
+  }
+
+  function fallbackCopy(text, okMsg) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.cssText = "position:fixed;left:-9999px;opacity:0";
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      toast(ok ? okMsg : t("toastCopyFail"));
+      return ok;
+    } catch (e) {
+      toast(t("toastCopyFail"));
+      return false;
+    }
+  }
+
+  function addHistory(entry) {
+    const prof = getProfile();
+    const rec = Object.assign({ id: uid("h"), ts: Date.now(), pinned: false, feedback: null }, entry);
+    prof.history.unshift(rec);
+    if (prof.history.length > MAX_RECORDS) prof.history.length = MAX_RECORDS;
+    currentHistoryId = rec.id;
+    saveProfiles();
+    renderRecords();
+  }
+
+  function addBuffer(text, source, lang) {
+    if (!(text || "").trim()) return;
+    const prof = getProfile();
+    if (prof.buffer[0] && prof.buffer[0].text === text && prof.buffer[0].source === source) {
+      prof.buffer[0].ts = Date.now();
+      saveProfiles();
+      renderRecords();
+      return;
+    }
+    prof.buffer.unshift({
+      id: uid("b"),
+      ts: Date.now(),
+      source: source || "manual",
+      lang: lang || detectLang(text),
+      title: firstLine(text, "Snippet"),
+      text,
+      pinned: false
+    });
+    if (prof.buffer.length > MAX_RECORDS) prof.buffer.length = MAX_RECORDS;
+    saveProfiles();
+    renderRecords();
+  }
+
+  function renderGutter(el, text) {
+    const n = Math.max(1, text ? text.split("\n").length : 1);
+    const arr = [];
+    for (let i = 1; i <= n; i++) arr.push(i);
+    el.textContent = arr.join("\n");
+  }
+
+  function updateSrcMeta() {
+    const val = $("src").value;
+    const len = val.length;
+    const info = $("srcInfo");
+    info.textContent = `${fmtLines(countLines(val))}, ${len} / ${MAX_CODE}${prefs.ui === "en" ? " chars" : " симв."}`;
+    info.classList.toggle("char-warn", len > WARN_CODE && len <= MAX_CODE);
+    info.classList.toggle("char-over", len > MAX_CODE);
+    renderGutter($("gutterSrc"), val);
+
+    detectedLang = detectLang(val);
+    $("srcDetected").textContent = detectedLang ? `[${detectedLang}]` : "";
+    if (prefs.remember) store.set(DRAFT_KEY, val);
+  }
+
+  function setOut(text) {
+    rawOut = text || "";
+    $("out").innerHTML = highlight(rawOut);
+    renderGutter($("gutterOut"), rawOut);
+    $("outInfo").textContent = `${fmtLines(countLines(rawOut))}, ${rawOut.length}${prefs.ui === "en" ? " chars" : " симв."}`;
+  }
+
+  function syncLangUI() {
+    const lang = prefs.lang in LANGS ? prefs.lang : "Python";
+    $("langSelect").value = lang;
+    $("outFilename").textContent = "translated." + LANGS[lang];
+    $("quickLangs").querySelectorAll("button").forEach((b) => {
+      b.classList.toggle("active", b.dataset.lang === lang);
+    });
+  }
+
+  function showAlert(msg) {
+    $("alertBanner").textContent = msg;
+    $("alertBanner").hidden = false;
+  }
+
+  function hideAlert() {
+    $("alertBanner").hidden = true;
+    $("alertBanner").textContent = "";
+  }
+
+  function showFeedback(val) {
+    $("feedbackGroup").hidden = false;
+    $("fbOk").classList.toggle("active-ok", val === "ok");
+    $("fbErr").classList.toggle("active-err", val === "err");
+  }
+
+  function setFeedback(val) {
+    showFeedback(val);
+    if (currentHistoryId) {
+      const rec = getProfile().history.find((x) => x.id === currentHistoryId);
+      if (rec) { rec.feedback = val; saveProfiles(); renderRecords(); }
+    }
+    toast(t("toastFb"));
+  }
+
+  async function runTranslate() {
+    if ($("btnGo").disabled) return;
+    hideAlert();
+    const code = $("src").value;
+    if (!code.trim()) { showAlert(t("errEmpty")); $("src").focus(); return; }
+    if (code.length > MAX_CODE) { showAlert(t("errTooLong")); return; }
+
+    const target = $("langSelect").value;
+    currentHistoryId = null;
+    syncLangUI();
+    setOut("");
+    $("feedbackGroup").hidden = true;
+    $("durationBadge").hidden = true;
+    $("btnGo").disabled = true;
+    $("btnGo").textContent = t("translating");
+    $("btnStop").hidden = false;
+    $("outStatus").textContent = t("statusBusy");
+    $("outStatus").className = "status-busy";
+
+    const t0 = performance.now();
+    abortCtrl = new AbortController();
+
+    try {
+      const resp = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, target }),
+        signal: abortCtrl.signal
+      });
+      const isJson = (resp.headers.get("content-type") || "").includes("application/json");
+      const data = isJson ? await resp.json().catch(() => ({})) : {};
+      if (!isJson && (resp.status === 404 || resp.status === 405)) {
+        $("outStatus").textContent = "";
+        showAlert(t("errOffline"));
+        return;
+      }
+      if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
+
+      const translated = stripFences(data.text || "");
+      const secs = ((performance.now() - t0) / 1000).toFixed(1);
+      setOut(translated);
+      $("outStatus").textContent = t("statusDone");
+      $("outStatus").className = "status-ok";
+      $("durationBadge").textContent = `${secs} ${t("unitSec")}`;
+      $("durationBadge").hidden = false;
+
+      addHistory({
+        title: firstLine(code, `${detectedLang || "Code"} -> ${target}`),
+        srcLang: detectedLang,
+        target,
+        src: code,
+        out: translated,
+        durationSec: secs
+      });
+      showFeedback(null);
+    } catch (err) {
+      $("outStatus").textContent = "";
+      if (err && err.name === "AbortError") {
+        $("outStatus").textContent = t("statusStopped");
+        $("outStatus").className = "";
+      } else if (err instanceof TypeError) {
+        showAlert(t("errOffline"));
+      } else {
+        const pref = prefs.ui === "en" ? "Translation error: " : "Ошибка перевода: ";
+        showAlert(pref + ((err && err.message) || "unknown"));
+      }
+    } finally {
+      $("btnGo").disabled = false;
+      $("btnGo").textContent = t("translate");
+      $("btnStop").hidden = true;
+      abortCtrl = null;
+    }
+  }
+
+  function initLangControls() {
+    const sel = $("langSelect");
+    sel.innerHTML = "";
+    Object.keys(LANGS).forEach((name) => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      sel.appendChild(opt);
+    });
+
+    const quick = $("quickLangs");
+    quick.innerHTML = "";
+    QUICK_LANGS.forEach((name) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ql-btn";
+      btn.dataset.lang = name;
+      btn.textContent = name;
+      btn.addEventListener("click", () => {
+        prefs.lang = name;
+        savePrefs();
+        syncLangUI();
+      });
+      quick.appendChild(btn);
+    });
+  }
+
+  function renderProfileSelect() {
+    const sel = $("profileSelect");
+    sel.innerHTML = "";
+    profiles.list.forEach((p) => {
+      const opt = document.createElement("option");
+      opt.value = p.id;
+      opt.textContent = p.isDefault && p.name === "Локальный" ? t("defaultProfile") : p.name;
+      sel.appendChild(opt);
+    });
+    sel.value = profiles.activeId;
+  }
+
+  function renderLangFilter() {
+    const sel = $("historyLangFilter");
+    const prev = sel.value || "ALL";
+    sel.innerHTML = `<option value="ALL">${esc(t("allLangs"))}</option>`;
+    Object.keys(LANGS).forEach((l) => {
+      const opt = document.createElement("option");
+      opt.value = l;
+      opt.textContent = l;
+      sel.appendChild(opt);
+    });
+    sel.value = prev;
+  }
+
+  function renderRecords() {
+    const prof = getProfile();
+    $("subHistCount").textContent = String(prof.history.length);
+    $("subBufCount").textContent = String(prof.buffer.length);
+    $("navTotalBadge").textContent = String(prof.history.length + prof.buffer.length);
+
+    const list = $("recordsList");
+    list.innerHTML = "";
+    const q = ($("historySearch").value || "").trim().toLowerCase();
+    const langF = $("historyLangFilter").value || "ALL";
+
+    if (subMode === "history") {
+      if (!prof.history.length) {
+        list.innerHTML = `<div class="empty">${esc(t("emptyHist"))}</div>`;
+        return;
+      }
+      const items = prof.history.filter((h) => {
+        if (pinnedOnly && !h.pinned) return false;
+        if (langF !== "ALL" && h.target !== langF && h.srcLang !== langF) return false;
+        if (q && !`${h.title}\n${h.src}\n${h.out}\n${h.target}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (!items.length) {
+        list.innerHTML = `<div class="empty">${esc(t("noMatch"))}</div>`;
+        return;
+      }
+      items.forEach((h) => {
+        const card = document.createElement("article");
+        card.className = "rec-card" + (h.pinned ? " pinned" : "");
+        const isLong = countLines(h.src) > 6 || countLines(h.out) > 6;
+        const fbTxt = h.feedback === "ok" ? `[${t("fbOk")}]` : h.feedback === "err" ? `[${t("fbErr")}]` : "";
+
+        card.innerHTML = `
+          <div class="rec-head">
+            <div class="row-group">
+              <span class="rec-route">${esc(h.srcLang || t("autoSrc"))} -> ${esc(h.target)}</span>
+              <span class="rec-title" title="${esc(h.title)}">${esc(h.title)}</span>
+            </div>
+            <div class="rec-meta">
+              ${fbTxt ? `<span>${esc(fbTxt)}</span>` : ""}
+              <span>${esc(fmtTime(h.ts))}</span>
+              <span>${esc(fmtLines(countLines(h.out)))}</span>
+            </div>
+          </div>
+          <div class="compare">
+            <div class="code-box">
+              <div class="code-box-head"><span>${esc(t("wasLabel"))}</span><span>${esc(h.srcLang || t("autoSrc"))}</span></div>
+              <pre class="mini-pre">${esc(h.src)}</pre>
+            </div>
+            <div class="code-box">
+              <div class="code-box-head"><span>${esc(t("becameLabel"))}</span><span>${esc(h.target)}</span></div>
+              <pre class="mini-pre">${highlight(h.out)}</pre>
+            </div>
+          </div>
+          <div class="row-group">
+            <button class="btn btn-sm btn-primary" data-act="open">${esc(t("openInEditor"))}</button>
+            <button class="btn btn-sm" data-act="copysrc">${esc(t("copySource"))}</button>
+            <button class="btn btn-sm" data-act="copyout">${esc(t("copyResult"))}</button>
+            <button class="btn btn-sm" data-act="pin">${esc(h.pinned ? t("unpinBtn") : t("pinBtn"))}</button>
+            ${isLong ? `<button class="btn btn-sm" data-act="expand">${esc(t("expandBtn"))}</button>` : ""}
+            <button class="btn btn-sm btn-danger" data-act="del">${esc(t("deleteBtn"))}</button>
+          </div>`;
+
+        card.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-act]");
+          if (!btn) return;
+          const act = btn.dataset.act;
+          if (act === "open") {
+            $("src").value = h.src;
+            if (h.target in LANGS) { prefs.lang = h.target; savePrefs(); }
+            currentHistoryId = h.id;
+            syncLangUI();
+            updateSrcMeta();
+            setOut(h.out);
+            $("outStatus").textContent = t("statusDone");
+            $("outStatus").className = "status-ok";
+            $("durationBadge").textContent = `${h.durationSec || "0.1"} ${t("unitSec")}`;
+            $("durationBadge").hidden = false;
+            showFeedback(h.feedback);
+            hideAlert();
+            switchTab("translator");
+            toast(t("toastRestored"));
+          } else if (act === "copysrc") {
+            copyText(h.src, t("toastCopiedSrc"));
+          } else if (act === "copyout") {
+            if (copyText(h.out, t("toastCopiedOut"))) addBuffer(h.out, "copy", h.target);
+          } else if (act === "pin") {
+            h.pinned = !h.pinned; saveProfiles(); renderRecords();
+          } else if (act === "expand") {
+            btn.textContent = card.classList.toggle("expanded") ? t("collapseBtn") : t("expandBtn");
+          } else if (act === "del") {
+            prof.history = prof.history.filter((x) => x.id !== h.id); saveProfiles(); renderRecords();
+          }
+        });
+        list.appendChild(card);
+      });
+    } else {
+      if (!prof.buffer.length) {
+        list.innerHTML = `<div class="empty">${esc(t("emptyBuf"))}</div>`;
+        return;
+      }
+      const items = prof.buffer.filter((b) => {
+        if (pinnedOnly && !b.pinned) return false;
+        if (langF !== "ALL" && b.lang !== langF) return false;
+        if (q && !`${b.title}\n${b.text}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (!items.length) {
+        list.innerHTML = `<div class="empty">${esc(t("noMatch"))}</div>`;
+        return;
+      }
+      items.forEach((b) => {
+        const card = document.createElement("article");
+        card.className = "rec-card" + (b.pinned ? " pinned" : "");
+        const isLong = countLines(b.text) > 7;
+        const sLbl = b.source === "paste" ? t("srcPaste") : b.source === "copy" ? t("srcCopy") : t("srcManual");
+
+        card.innerHTML = `
+          <div class="rec-head">
+            <div class="row-group">
+              <span class="rec-route">${esc(b.lang || t("plainCode"))} (${esc(sLbl)})</span>
+              <span class="rec-title" title="${esc(b.title)}">${esc(b.title)}</span>
+            </div>
+            <div class="rec-meta">
+              <span>${esc(fmtTime(b.ts))}</span>
+              <span>${esc(fmtLines(countLines(b.text)))}</span>
+            </div>
+          </div>
+          <div class="code-box">
+            <div class="code-box-head"><span>${esc(t("snippetLabel"))}</span><span>${esc(b.lang || t("plainCode"))}</span></div>
+            <pre class="mini-pre">${highlight(b.text)}</pre>
+          </div>
+          <div class="row-group">
+            <button class="btn btn-sm btn-primary" data-bact="editor">${esc(t("toEditor"))}</button>
+            <button class="btn btn-sm" data-bact="copy">${esc(t("copy"))}</button>
+            <button class="btn btn-sm" data-bact="pin">${esc(b.pinned ? t("unpinBtn") : t("pinBtn"))}</button>
+            ${isLong ? `<button class="btn btn-sm" data-bact="expand">${esc(t("expandBtn"))}</button>` : ""}
+            <button class="btn btn-sm btn-danger" data-bact="del">${esc(t("deleteBtn"))}</button>
+          </div>`;
+
+        card.addEventListener("click", (e) => {
+          const btn = e.target.closest("button[data-bact]");
+          if (!btn) return;
+          const act = btn.dataset.bact;
+          if (act === "editor") {
+            $("src").value = b.text;
+            updateSrcMeta();
+            hideAlert();
+            switchTab("translator");
+            toast(t("toastRestored"));
+          } else if (act === "copy") {
+            copyText(b.text, t("toastCopiedBuf"));
+          } else if (act === "pin") {
+            b.pinned = !b.pinned; saveProfiles(); renderRecords();
+          } else if (act === "expand") {
+            btn.textContent = card.classList.toggle("expanded") ? t("collapseBtn") : t("expandBtn");
+          } else if (act === "del") {
+            prof.buffer = prof.buffer.filter((x) => x.id !== b.id); saveProfiles(); renderRecords();
+          }
+        });
+        list.appendChild(card);
+      });
+    }
+  }
+
+  function loadExample(id) {
+    const ex = EXAMPLES.find((x) => x.id === id);
+    if (!ex) return;
+    $("src").value = ex.code;
+    updateSrcMeta();
+    hideAlert();
+    toast(t("toastPreset"));
+  }
+
+  function renderExamples() {
+    const menu = $("examplesMenu");
+    const tbody = $("benchTableBody");
+    menu.innerHTML = "";
+    tbody.innerHTML = "";
+    const en = prefs.ui === "en";
+
+    EXAMPLES.forEach((ex, i) => {
+      const title = en ? ex.enTitle : ex.ruTitle;
+      const desc = en ? ex.enDesc : ex.ruDesc;
+
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = "pop-item";
+      item.setAttribute("role", "menuitem");
+      item.innerHTML = `<strong>${i + 1}. ${esc(title)}</strong><small>${esc(desc)}</small>`;
+      item.addEventListener("click", () => {
+        loadExample(ex.id);
+        $("examplesWrap").classList.remove("open");
+        $("btnExamples").setAttribute("aria-expanded", "false");
+      });
+      menu.appendChild(item);
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${i + 1}</td><td><strong>${esc(title)}</strong></td><td>${esc(desc)}</td><td><button type="button" class="btn btn-sm">${esc(t("openLabel"))}</button></td>`;
+      tr.querySelector("button").addEventListener("click", () => {
+        loadExample(ex.id);
+        setOut("");
+        $("outStatus").textContent = "";
+        $("durationBadge").hidden = true;
+        $("feedbackGroup").hidden = true;
+        switchTab("translator");
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll(".nav-btn").forEach((b) => {
+      const active = b.dataset.tab === name;
+      b.classList.toggle("active", active);
+      b.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    $("viewTranslator").classList.toggle("active", name === "translator");
+    $("viewHistory").classList.toggle("active", name === "history");
+    $("viewAbout").classList.toggle("active", name === "about");
+  }
+
+  function applyTheme() {
+    const eff = prefs.theme === "auto" ? (mqDark.matches ? "dark" : "light") : prefs.theme;
+    document.documentElement.setAttribute("data-theme", eff);
+    $("btnTheme").textContent = eff === "dark" ? t("themeToLight") : t("themeToDark");
+    wallpaper.refresh();
+  }
+
+  function applyLang() {
+    document.documentElement.lang = prefs.ui;
+    document.title = t("pageTitle");
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      if (el.id === "btnTheme") return;
+      el.textContent = t(el.dataset.i18n);
+    });
+    applyTheme();
+    $("src").placeholder = t("srcPh");
+    $("out").setAttribute("data-ph", t("outPh"));
+    $("historySearch").placeholder = t("searchPh");
+    $("chatInput").placeholder = t("chatPh");
+
+    renderExamples();
+    renderProfileSelect();
+    renderLangFilter();
+    updateSrcMeta();
+    setOut(rawOut);
+    renderRecords();
+
+    if (!$("chatMessages").children.length) addChatMsg("bot", t("chatWelcome"));
+    else if ($("chatMessages").children.length === 1 && $("chatMessages").firstChild.dataset.welcome === "1") {
+      $("chatMessages").firstChild.textContent = t("chatWelcome");
+    }
+  }
+
+  function applyPrefs() {
+    document.documentElement.style.setProperty("--fs", prefs.font + "px");
+    document.body.classList.toggle("nowrap", !prefs.wrap);
+    $("setTheme").value = prefs.theme;
+    $("setWallpaper").value = prefs.wallpaper;
+    $("setUiLang").value = prefs.ui;
+    $("setFontSize").value = prefs.font;
+    $("fontSizeVal").textContent = prefs.font + " px";
+    $("setWrap").checked = prefs.wrap;
+    $("setRemember").checked = prefs.remember;
+    syncLangUI();
+    applyLang();
+  }
+
+  function openInputModal(title, desc, val, cb) {
+    $("inputModalTitle").textContent = title;
+    $("inputModalDesc").textContent = desc;
+    $("inputModalField").value = val || "";
+    inputCb = cb;
+    $("inputModal").hidden = false;
+    setTimeout(() => { $("inputModalField").focus(); $("inputModalField").select(); }, 20);
+  }
+  const closeInputModal = () => { $("inputModal").hidden = true; inputCb = null; };
+
+  function openConfirm(title, body, cb) {
+    $("confirmTitle").textContent = title;
+    $("confirmBody").textContent = body;
+    confirmCb = cb;
+    $("confirmModal").hidden = false;
+  }
+  const closeConfirm = () => { $("confirmModal").hidden = true; confirmCb = null; };
+
+  const chatHistory = [];
+  let chatBusy = false;
+
+  function toggleChat(show) {
+    $("chatPanel").hidden = !show;
+    $("chatFab").setAttribute("aria-expanded", show ? "true" : "false");
+    if (show) setTimeout(() => $("chatInput").focus(), 40);
+  }
+
+  function addChatMsg(role, text) {
+    const div = document.createElement("div");
+    div.className = "msg " + role;
+    div.textContent = text;
+    if (role === "bot" && !$("chatMessages").children.length) div.dataset.welcome = "1";
+    $("chatMessages").appendChild(div);
+    $("chatMessages").scrollTop = $("chatMessages").scrollHeight;
+    return div;
+  }
+
+  async function sendChat(text) {
+    const clean = (text || "").trim();
+    if (!clean || chatBusy) return;
+    chatBusy = true;
+    $("chatSend").disabled = true;
+    $("chatInput").value = "";
+    $("chatQuick").hidden = true;
+
+    addChatMsg("user", clean);
+    chatHistory.push({ role: "user", text: clean });
+    const waitEl = addChatMsg("bot", t("typing"));
+
+    try {
+      const resp = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: chatHistory.slice(-8), lang: prefs.ui })
+      });
+      const isJson = (resp.headers.get("content-type") || "").includes("application/json");
+      const data = isJson ? await resp.json().catch(() => ({})) : {};
+      if (!isJson && (resp.status === 404 || resp.status === 405)) {
+        waitEl.remove();
+        chatHistory.pop();
+        addChatMsg("bot", t("errChatOffline"));
+        return;
+      }
+      if (!resp.ok || !data.text) {
+        waitEl.remove();
+        chatHistory.pop();
+        addChatMsg("bot", (prefs.ui === "en" ? "Error: " : "Ошибка: ") + (data.error || `HTTP ${resp.status}`));
+        return;
+      }
+      waitEl.remove();
+      addChatMsg("bot", data.text);
+      chatHistory.push({ role: "assistant", text: data.text });
+    } catch (e) {
+      waitEl.remove();
+      chatHistory.pop();
+      addChatMsg("bot", t("errChatOffline"));
+    } finally {
+      chatBusy = false;
+      $("chatSend").disabled = false;
+      $("chatInput").focus();
+    }
+  }
+
+  initLangControls();
+
+  document.querySelectorAll(".nav-btn").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+  $("langSelect").addEventListener("change", () => {
+    prefs.lang = $("langSelect").value;
+    savePrefs();
+    syncLangUI();
+  });
+
+  $("btnTheme").addEventListener("click", () => {
+    prefs.theme = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    savePrefs();
+    applyPrefs();
+  });
+
+  $("btnExamples").addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = $("examplesWrap").classList.toggle("open");
+    $("btnExamples").setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  document.addEventListener("click", (e) => {
+    if (!$("examplesWrap").contains(e.target)) {
+      $("examplesWrap").classList.remove("open");
+      $("btnExamples").setAttribute("aria-expanded", "false");
+    }
+  });
+
+  $("src").addEventListener("input", updateSrcMeta);
+  $("src").addEventListener("scroll", () => { $("gutterSrc").scrollTop = $("src").scrollTop; });
+  $("out").addEventListener("scroll", () => { $("gutterOut").scrollTop = $("out").scrollTop; });
+  $("src").addEventListener("paste", (e) => {
+    const clip = (e.clipboardData || window.clipboardData).getData("text");
+    if (clip && clip.trim()) addBuffer(clip, "paste", detectLang(clip));
+  });
+  $("src").addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { e.preventDefault(); runTranslate(); }
+    else if (e.key === "Tab") {
+      e.preventDefault();
+      const el = $("src"), s = el.selectionStart, end = el.selectionEnd;
+      el.value = el.value.slice(0, s) + "    " + el.value.slice(end);
+      el.selectionStart = el.selectionEnd = s + 4;
+      updateSrcMeta();
+    }
+  });
+
+  $("btnPaste").addEventListener("click", async () => {
+    try {
+      const txt = await navigator.clipboard.readText();
+      if (txt && txt.trim()) {
+        $("src").value = txt;
+        updateSrcMeta();
+        hideAlert();
+        addBuffer(txt, "paste", detectLang(txt));
+        toast(t("toastPasted"));
+      } else toast(t("toastPasteEmpty"));
+    } catch (e) { toast(t("toastPasteFail")); $("src").focus(); }
+  });
+  $("btnSaveBuffer").addEventListener("click", () => {
+    const v = $("src").value;
+    if (!v.trim()) { toast(t("toastBufEmpty")); return; }
+    addBuffer(v, "manual", detectedLang);
+    toast(t("toastSavedBuf"));
+  });
+  $("btnCopySrc").addEventListener("click", () => copyText($("src").value, t("toastCopiedSrc")));
+  $("btnClear").addEventListener("click", () => {
+    $("src").value = "";
+    setOut("");
+    $("outStatus").textContent = "";
+    $("durationBadge").hidden = true;
+    $("feedbackGroup").hidden = true;
+    currentHistoryId = null;
+    hideAlert();
+    updateSrcMeta();
+    $("src").focus();
+    toast(t("toastCleared"));
+  });
+  $("btnToSrc").addEventListener("click", () => {
+    if (!rawOut) { toast(t("toastNoOut")); return; }
+    $("src").value = rawOut;
+    updateSrcMeta();
+    setOut("");
+    $("outStatus").textContent = "";
+    $("durationBadge").hidden = true;
+    $("feedbackGroup").hidden = true;
+    toast(t("toastMoved"));
+  });
+  $("btnCopyOut").addEventListener("click", () => {
+    if (!rawOut) { toast(t("toastCopyEmpty")); return; }
+    if (copyText(rawOut, t("toastCopiedOut"))) addBuffer(rawOut, "copy", $("langSelect").value);
+  });
+  $("btnDownload").addEventListener("click", () => {
+    if (!rawOut) { toast(t("toastNoOut")); return; }
+    const ext = LANGS[$("langSelect").value] || "txt";
+    const blob = new Blob([rawOut], { type: "text/plain;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "translated." + ext;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(t("toastDownloaded"));
+  });
+
+  $("btnGo").addEventListener("click", runTranslate);
+  $("btnStop").addEventListener("click", () => abortCtrl && abortCtrl.abort());
+  $("fbOk").addEventListener("click", () => setFeedback("ok"));
+  $("fbErr").addEventListener("click", () => setFeedback("err"));
+
+  $("subHistoryBtn").addEventListener("click", () => {
+    subMode = "history";
+    $("subHistoryBtn").classList.add("active");
+    $("subBufferBtn").classList.remove("active");
+    renderRecords();
+  });
+  $("subBufferBtn").addEventListener("click", () => {
+    subMode = "buffer";
+    $("subBufferBtn").classList.add("active");
+    $("subHistoryBtn").classList.remove("active");
+    renderRecords();
+  });
+  $("historySearch").addEventListener("input", renderRecords);
+  $("historyLangFilter").addEventListener("change", renderRecords);
+  $("btnPinOnly").addEventListener("click", () => {
+    pinnedOnly = !pinnedOnly;
+    $("btnPinOnly").classList.toggle("btn-primary", pinnedOnly);
+    $("btnPinOnly").setAttribute("aria-pressed", pinnedOnly ? "true" : "false");
+    renderRecords();
+  });
+
+  $("profileSelect").addEventListener("change", () => {
+    profiles.activeId = $("profileSelect").value;
+    currentHistoryId = null;
+    saveProfiles();
+    renderRecords();
+    toast(t("toastProfSwitched"));
+  });
+  $("btnNewProfile").addEventListener("click", () => {
+    openInputModal(t("modalNewProfTitle"), t("modalNewProfDesc"), "", (val) => {
+      const name = val.trim();
+      if (!name) { toast(t("toastProfNeedName")); return false; }
+      const p = { id: uid("prof"), name, isDefault: false, history: [], buffer: [] };
+      profiles.list.push(p);
+      profiles.activeId = p.id;
+      saveProfiles();
+      renderProfileSelect();
+      renderRecords();
+      toast(t("toastProfCreated"));
+      return true;
+    });
+  });
+  $("btnRenameProfile").addEventListener("click", () => {
+    const prof = getProfile();
+    const cur = prof.isDefault && prof.name === "Локальный" ? t("defaultProfile") : prof.name;
+    openInputModal(t("modalRenameProfTitle"), t("modalRenameProfDesc"), cur, (val) => {
+      const name = val.trim();
+      if (!name) { toast(t("toastProfNeedName")); return false; }
+      prof.name = name;
+      prof.isDefault = false;
+      saveProfiles();
+      renderProfileSelect();
+      toast(t("toastProfRenamed"));
+      return true;
+    });
+  });
+  $("btnExportJson").addEventListener("click", () => {
+    const prof = getProfile();
+    const blob = new Blob([JSON.stringify({ name: prof.name, history: prof.history, buffer: prof.buffer }, null, 2)], { type: "application/json;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `codeshift-${prof.name.replace(/[^a-zA-Zа-яА-Я0-9_-]/g, "_")}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast(t("toastExported"));
+  });
+  $("btnImportJson").addEventListener("click", () => $("importFileInput").click());
+  $("importFileInput").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const obj = JSON.parse(String(reader.result || ""));
+        if (!obj || (!Array.isArray(obj.history) && !Array.isArray(obj.buffer))) throw new Error("bad");
+        const imp = {
+          id: uid("prof"),
+          name: (typeof obj.name === "string" && obj.name.trim()) ? obj.name.trim().slice(0, 32) : "Импорт",
+          isDefault: false,
+          history: Array.isArray(obj.history) ? obj.history.slice(0, MAX_RECORDS) : [],
+          buffer: Array.isArray(obj.buffer) ? obj.buffer.slice(0, MAX_RECORDS) : []
+        };
+        profiles.list.push(imp);
+        profiles.activeId = imp.id;
+        saveProfiles();
+        renderProfileSelect();
+        renderRecords();
+        toast(t("toastImported"));
+      } catch (err) { toast(t("toastImportErr")); }
+      finally { $("importFileInput").value = ""; }
+    };
+    reader.readAsText(file);
+  });
+  $("btnClearSubmode").addEventListener("click", () => {
+    const prof = getProfile();
+    if (subMode === "history") {
+      if (!prof.history.length) return;
+      openConfirm(t("confirmClearHistTitle"), t("confirmClearHistBody"), () => {
+        prof.history = []; currentHistoryId = null; saveProfiles(); renderRecords(); toast(t("toastClearedList"));
+      });
+    } else {
+      if (!prof.buffer.length) return;
+      openConfirm(t("confirmClearBufTitle"), t("confirmClearBufBody"), () => {
+        prof.buffer = []; saveProfiles(); renderRecords(); toast(t("toastClearedList"));
+      });
+    }
+  });
+
+  $("btnSettings").addEventListener("click", () => { $("settingsModal").hidden = false; });
+  $("closeSettings").addEventListener("click", () => { $("settingsModal").hidden = true; });
+  $("doneSettings").addEventListener("click", () => { $("settingsModal").hidden = true; });
+  $("settingsModal").addEventListener("click", (e) => { if (e.target === $("settingsModal")) $("settingsModal").hidden = true; });
+
+  $("setTheme").addEventListener("change", () => { prefs.theme = $("setTheme").value; savePrefs(); applyPrefs(); });
+  $("setWallpaper").addEventListener("change", () => { prefs.wallpaper = $("setWallpaper").value; savePrefs(); wallpaper.refresh(); });
+  $("setUiLang").addEventListener("change", () => { prefs.ui = $("setUiLang").value; savePrefs(); applyPrefs(); });
+  $("setFontSize").addEventListener("input", () => {
+    prefs.font = parseFloat($("setFontSize").value);
+    savePrefs();
+    document.documentElement.style.setProperty("--fs", prefs.font + "px");
+    $("fontSizeVal").textContent = prefs.font + " px";
+  });
+  $("setWrap").addEventListener("change", () => { prefs.wrap = $("setWrap").checked; savePrefs(); document.body.classList.toggle("nowrap", !prefs.wrap); });
+  $("setRemember").addEventListener("change", () => {
+    prefs.remember = $("setRemember").checked;
+    savePrefs();
+    if (prefs.remember) store.set(DRAFT_KEY, $("src").value); else store.remove(DRAFT_KEY);
+  });
+  $("btnResetSettings").addEventListener("click", () => {
+    prefs = Object.assign({}, DEFAULT_PREFS);
+    savePrefs();
+    store.remove(DRAFT_KEY);
+    applyPrefs();
+    toast(t("toastReset"));
+  });
+
+  $("closeInputModal").addEventListener("click", closeInputModal);
+  $("inputModalCancel").addEventListener("click", closeInputModal);
+  $("inputModalOk").addEventListener("click", () => { if (inputCb && inputCb($("inputModalField").value) !== false) closeInputModal(); });
+  $("inputModalField").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("inputModalOk").click(); } });
+  $("closeConfirmModal").addEventListener("click", closeConfirm);
+  $("confirmCancel").addEventListener("click", closeConfirm);
+  $("confirmOk").addEventListener("click", () => { const fn = confirmCb; closeConfirm(); if (fn) fn(); });
+
+  $("chatFab").addEventListener("click", () => toggleChat($("chatPanel").hidden));
+  $("closeChat").addEventListener("click", () => toggleChat(false));
+  $("chatForm").addEventListener("submit", (e) => { e.preventDefault(); sendChat($("chatInput").value); });
+  $("chatQuick").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) sendChat(b.textContent); });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      $("settingsModal").hidden = true;
+      toggleChat(false);
+      closeInputModal();
+      closeConfirm();
+      $("examplesWrap").classList.remove("open");
+    }
+  });
+  mqDark.addEventListener("change", () => { if (prefs.theme === "auto") applyTheme(); });
+
+  applyPrefs();
+  wallpaper.init();
+  if (prefs.remember) {
+    const draft = store.get(DRAFT_KEY);
+    if (draft) { $("src").value = draft; updateSrcMeta(); }
+  }
+})();
+</script>
+</body>
+</html>
