@@ -21,37 +21,6 @@ const SYSTEM = [
   "Правила: не выдумывай факты, не пиши и не переводи код в чате (направляй во вкладку «Переводчик»), не обсуждай посторонние темы."
 ].join("\n");
 
-async function callModel(url, model, token, messages) {
-  const r = await fetch(url, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}`,
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.3,
-      max_tokens: 400,
-      messages,
-    }),
-  });
-  const raw = await r.text();
-  let data = null;
-  try { data = JSON.parse(raw); } catch (e) {}
-  if (!r.ok) {
-    const detail = data?.error?.message || data?.message || raw.slice(0, 180) || `HTTP ${r.status}`;
-    return { ok: false, error: `HTTP ${r.status}: ${detail}` };
-  }
-  const content = data?.choices?.[0]?.message?.content;
-  const text = typeof content === "string"
-    ? content
-    : Array.isArray(content)
-      ? content.map(p => (typeof p === "string" ? p : (p?.text || ""))).join("")
-      : "";
-  if (!text.trim()) return { ok: false, error: `HTTP ${r.status}, body: ${raw.slice(0, 180) || "empty"}` };
-  return { ok: true, text };
-}
-
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "Только POST" });
 
@@ -69,19 +38,49 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: "Пустое сообщение" });
   }
 
+  const model = (process.env.GITHUB_MODEL || "openai/gpt-4o-mini").trim();
   const enHint = req.body && req.body.lang === "en" ? "\nReply in English." : "";
-  const messages = [{ role: "system", content: SYSTEM + enHint }, ...history];
 
   try {
-    const customModel = (process.env.GITHUB_MODEL || "").trim();
-    const first = await callModel("https://models.inference.ai.azure.com/chat/completions", customModel || "gpt-4o-mini", token, messages);
-    if (first.ok) return res.status(200).json({ text: first.text });
+    const r = await fetch("https://models.github.ai/inference/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.3,
+        max_tokens: 400,
+        messages: [
+          { role: "system", content: SYSTEM + enHint },
+          ...history,
+        ],
+      }),
+    });
 
-    const second = await callModel("https://models.github.ai/inference/chat/completions", customModel || "openai/gpt-4o-mini", token, messages);
-    if (second.ok) return res.status(200).json({ text: second.text });
+    const raw = await r.text();
+    let data = null;
+    try { data = JSON.parse(raw); } catch (e) {}
 
-    return res.status(502).json({ error: `${first.error} | ${second.error}` });
+    if (!r.ok) {
+      const detail = data?.error?.message || data?.message || raw.slice(0, 200) || `HTTP ${r.status}`;
+      return res.status(502).json({ error: `API ${r.status}: ${detail}` });
+    }
+
+    const content = data?.choices?.[0]?.message?.content;
+    const text = typeof content === "string"
+      ? content
+      : Array.isArray(content)
+        ? content.map(p => (typeof p === "string" ? p : (p?.text || ""))).join("")
+        : "";
+
+    if (!text.trim()) {
+      return res.status(502).json({ error: `Пустой ответ (HTTP ${r.status}): ${raw.slice(0, 200) || "empty"}` });
+    }
+
+    return res.status(200).json({ text });
   } catch (e) {
-    return res.status(500).json({ error: `Не удалось связаться с API: ${e?.message || e}` });
+    return res.status(500).json({ error: `Ошибка сети: ${e?.cause?.message || e?.message || e}` });
   }
 };
