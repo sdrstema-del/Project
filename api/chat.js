@@ -24,8 +24,8 @@ const SYSTEM = [
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "Только POST" });
 
-  const token = (process.env.GITHUB_TOKEN || "").trim();
-  if (!token) return res.status(500).json({ error: "Чат временно недоступен" });
+  const key = (process.env.OPENROUTER_API_KEY || "").trim();
+  if (!key) return res.status(500).json({ error: "Чат временно недоступен" });
 
   const ip = (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
   if (limited(ip)) return res.status(429).json({ error: "Слишком много сообщений, подождите несколько минут" });
@@ -38,15 +38,16 @@ module.exports = async (req, res) => {
     return res.status(400).json({ error: "Пустое сообщение" });
   }
 
-  const model = (process.env.GITHUB_MODEL || "openai/gpt-4o-mini").trim();
+  const model = (process.env.OPENROUTER_MODEL || "openrouter/free").trim();
   const enHint = req.body && req.body.lang === "en" ? "\nReply in English." : "";
 
   try {
-    const r = await fetch("https://models.github.ai/inference/chat/completions", {
+    const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`,
+        "Authorization": `Bearer ${key}`,
+        "X-Title": "CodeShift",
       },
       body: JSON.stringify({
         model,
@@ -59,28 +60,14 @@ module.exports = async (req, res) => {
       }),
     });
 
-    const raw = await r.text();
-    let data = null;
-    try { data = JSON.parse(raw); } catch (e) {}
-
+    const data = await r.json().catch(() => ({}));
     if (!r.ok) {
-      const detail = data?.error?.message || data?.message || raw.slice(0, 200) || `HTTP ${r.status}`;
-      return res.status(502).json({ error: `API ${r.status}: ${detail}` });
+      return res.status(502).json({ error: data?.error?.message || `Ошибка API (${r.status})` });
     }
-
-    const content = data?.choices?.[0]?.message?.content;
-    const text = typeof content === "string"
-      ? content
-      : Array.isArray(content)
-        ? content.map(p => (typeof p === "string" ? p : (p?.text || ""))).join("")
-        : "";
-
-    if (!text.trim()) {
-      return res.status(502).json({ error: `Пустой ответ (HTTP ${r.status}): ${raw.slice(0, 200) || "empty"}` });
-    }
-
+    const text = data?.choices?.[0]?.message?.content || "";
+    if (!text.trim()) return res.status(502).json({ error: "Пустой ответ" });
     return res.status(200).json({ text });
   } catch (e) {
-    return res.status(500).json({ error: `Ошибка сети: ${e?.cause?.message || e?.message || e}` });
+    return res.status(500).json({ error: `Ошибка сети: ${e?.message || e}` });
   }
 };
