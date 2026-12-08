@@ -20,6 +20,7 @@
   --accent: #b53224;
   --accent-hover: #94261a;
   --accent-bg: rgba(181, 50, 36, 0.10);
+  --sel-bg: rgba(181, 50, 36, 0.22);
   --ok: #2d6a3e;
   --ok-bg: rgba(45, 106, 62, 0.11);
   --warn: #8c5a08;
@@ -30,6 +31,7 @@
   --syn-com: #7a7367;
   --syn-num: #8f4e10;
   --syn-type: #2f4d70;
+  --syn-fn: #6c3d7a;
   --shadow: 0 10px 28px rgba(24, 20, 14, 0.12);
   --fs: 13.5px;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
@@ -52,6 +54,7 @@
   --accent: #c93b2b;
   --accent-hover: #de4837;
   --accent-bg: rgba(201, 59, 43, 0.16);
+  --sel-bg: rgba(201, 59, 43, 0.32);
   --ok: #78b37b;
   --ok-bg: rgba(120, 179, 123, 0.13);
   --warn: #d4a14a;
@@ -62,6 +65,7 @@
   --syn-com: #777064;
   --syn-num: #d9a45b;
   --syn-type: #9eb4c2;
+  --syn-fn: #c4a3d4;
   --shadow: 0 14px 38px rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 }
@@ -471,7 +475,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .gutter {
   width: 42px;
   flex-shrink: 0;
-  padding: 12px 8px 12px 4px;
+  padding: 12px 8px 32px 4px;
   background: var(--gutter-bg);
   border-right: 1px solid var(--border-light);
   color: var(--text-muted);
@@ -484,7 +488,54 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   white-space: pre;
 }
 
-textarea#src, pre#out {
+.src-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+#srcHi, textarea#src {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  font-family: var(--mono);
+  font-size: var(--fs);
+  line-height: 1.6;
+  tab-size: 4;
+  white-space: pre;
+}
+
+#srcHi {
+  padding: 12px 32px 32px 12px;
+  background: transparent;
+  color: var(--text);
+  pointer-events: none;
+  overflow: hidden;
+}
+
+textarea#src {
+  padding: 12px;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text);
+  resize: none;
+  overflow: auto;
+  outline: none;
+}
+
+textarea#src::selection {
+  background: var(--sel-bg);
+  color: transparent;
+}
+
+textarea#src::placeholder { color: var(--text-muted); opacity: 0.72; }
+
+pre#out {
   margin: 0;
   flex: 1;
   min-width: 0;
@@ -499,19 +550,48 @@ textarea#src, pre#out {
   tab-size: 4;
   overflow: auto;
   outline: none;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
-
-textarea#src { resize: none; white-space: pre; }
-textarea#src::placeholder { color: var(--text-muted); opacity: 0.72; }
-pre#out { white-space: pre-wrap; word-break: break-word; }
 body.nowrap pre#out { white-space: pre; word-break: normal; }
 pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacity: 0.72; }
 
-.tok-kw { color: var(--syn-kw); font-weight: 600; }
-.tok-str { color: var(--syn-str); }
-.tok-com { color: var(--syn-com); font-style: italic; }
-.tok-num { color: var(--syn-num); }
-.tok-type { color: var(--syn-type); }
+.tok-kw,
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-deletion { color: var(--syn-kw); font-weight: 600; }
+
+.tok-str,
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-template-tag { color: var(--syn-str); }
+
+.tok-com,
+.hljs-comment,
+.hljs-quote { color: var(--syn-com); font-style: italic; }
+
+.tok-num,
+.hljs-number,
+.hljs-literal,
+.hljs-symbol,
+.hljs-bullet { color: var(--syn-num); }
+
+.tok-type,
+.hljs-type,
+.hljs-built_in,
+.hljs-meta,
+.hljs-title.class_,
+.hljs-class .hljs-title { color: var(--syn-type); }
+
+.hljs-title.function_,
+.hljs-section,
+.hljs-attr,
+.hljs-attribute { color: var(--syn-fn); }
+
+.hljs-variable,
+.hljs-template-variable,
+.hljs-params { color: var(--text); }
 
 .pane-footer {
   min-height: 36px;
@@ -971,7 +1051,10 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
           </div>
           <div class="code-well">
             <div class="gutter" id="gutterSrc" aria-hidden="true">1</div>
-            <textarea id="src" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Вставьте исходный код сюда..."></textarea>
+            <div class="src-wrap">
+              <pre id="srcHi" aria-hidden="true"></pre>
+              <textarea id="src" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" placeholder="Вставьте исходный код сюда..."></textarea>
+            </div>
           </div>
           <div class="pane-footer">
             <span class="meta" id="srcInfo">0 строк, 0 / 8000 симв.</span>
@@ -1236,6 +1319,7 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
 
 <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <script>
 (function () {
   "use strict";
@@ -1264,6 +1348,23 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
     PHP: "php",
     Ruby: "rb"
   };
+
+  const HLJS_MAP = {
+    Python: "python",
+    JavaScript: "javascript",
+    TypeScript: "typescript",
+    Java: "java",
+    "C#": "csharp",
+    "C++": "cpp",
+    C: "c",
+    Go: "go",
+    Rust: "rust",
+    Kotlin: "kotlin",
+    Swift: "swift",
+    PHP: "php",
+    Ruby: "ruby"
+  };
+  const HLJS_SUBSET = Object.values(HLJS_MAP);
 
   const QUICK_LANGS = ["Python", "JavaScript", "C++", "Java", "Go", "Rust"];
 
@@ -1675,6 +1776,7 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
   let subMode = "history";
   let pinnedOnly = false;
   let rawOut = "";
+  let outLang = null;
   let detectedLang = null;
   let currentHistoryId = null;
   let abortCtrl = null;
@@ -1884,7 +1986,6 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
       c.translate(cx, cy);
       c.rotate(rot);
 
-      // Gear teeth silhouette
       c.beginPath();
       const step = (Math.PI * 2) / teeth;
       for (let i = 0; i < teeth; i++) {
@@ -1907,13 +2008,11 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
       c.lineWidth = 1.45;
       c.stroke();
 
-      // Engraved hatch ring between pitchR and innerRim
       hatchDisk(c, 0, 0, pitchR - 1, innerRim, 4.4, 0.55, hatchCol);
       if (opts.cross) {
         hatchDisk(c, 0, 0, pitchR - 1, innerRim, 7.2, -0.55, hatchCol);
       }
 
-      // Tooth shading ticks
       c.strokeStyle = hatchCol;
       c.lineWidth = 0.9;
       for (let i = 0; i < teeth; i++) {
@@ -1924,13 +2023,11 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
         c.stroke();
       }
 
-      // Clear spoke interior
       c.beginPath();
       c.arc(0, 0, innerRim, 0, Math.PI * 2);
       c.fillStyle = pal.fillDark;
       c.fill();
 
-      // Spokes
       const spokes = opts.spokes || 5;
       for (let i = 0; i < spokes; i++) {
         const a = (i / spokes) * Math.PI * 2;
@@ -1952,14 +2049,12 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
         sketchLine(c, x1, y1, x2, y2, rnd, 0.7, hatchCol);
       }
 
-      // Inner and outer engraved rings
       sketchCircle(c, 0, 0, pitchR - 2, rnd, 0.9, strokeMain);
       sketchCircle(c, 0, 0, innerRim, rnd, 1.25, strokeMain);
       sketchCircle(c, 0, 0, hubR, rnd, 1.3, strokeMain);
       hatchDisk(c, 0, 0, hubR, hubR * 0.42, 3.8, -0.6, hatchCol);
       sketchCircle(c, 0, 0, hubR * 0.42, rnd, 1.1, strokeMain);
 
-      // Rivets along rim
       const rivetR = (pitchR + innerRim) * 0.5;
       for (let i = 0; i < spokes * 2; i++) {
         const a = (i / (spokes * 2)) * Math.PI * 2 + 0.15;
@@ -1985,12 +2080,10 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
       const rx = W - Math.min(wingW * 0.42, 130);
       const cy = H * 0.50;
 
-      // Left drafting compass arcs & fractured plate
       c.save();
       sketchCircle(c, lx - 18 * scale, cy - 12 * scale, 185 * scale, rnd, 0.85, pal.inkSoft);
       sketchCircle(c, lx - 18 * scale, cy - 12 * scale, 162 * scale, rnd, 0.7, pal.inkSoft);
 
-      // Vernier drafting ticks on outer arc (left)
       c.strokeStyle = pal.ink;
       c.lineWidth = 0.9;
       for (let deg = -72; deg <= 72; deg += 4) {
@@ -2003,7 +2096,6 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
         c.stroke();
       }
 
-      // Cracked cutaway parchment plate (top-left framing)
       const px = lx - 125 * scale, py = cy - 235 * scale;
       c.beginPath();
       c.moveTo(px, py);
@@ -2020,7 +2112,6 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
       c.lineWidth = 1.4;
       c.stroke();
 
-      // Crosshatching along the cutaway edge
       c.save();
       c.clip();
       c.strokeStyle = pal.hatch;
@@ -2033,7 +2124,6 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
       }
       c.restore();
 
-      // Etched drafting syntax marks (left)
       c.font = `600 ${Math.round(13 * scale)}px Consolas, monospace`;
       c.fillStyle = pal.ink;
       c.fillText("FIG.01 // PARSER", px + 18 * scale, py + 28 * scale);
@@ -2042,7 +2132,6 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
       c.fillStyle = pal.inkSoft;
       c.fillText("0x01  0x0D  UTF-8", px + 18 * scale, py + 68 * scale);
 
-      // Coil spring linkage below left gear cluster
       const sx = lx - 36 * scale, sy1 = cy + 125 * scale, sy2 = cy + 225 * scale;
       sketchLine(c, sx - 12 * scale, sy1, sx - 12 * scale, sy2, rnd, 1.0, pal.ink);
       sketchLine(c, sx + 12 * scale, sy1, sx + 12 * scale, sy2, rnd, 1.0, pal.ink);
@@ -2052,14 +2141,11 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
         sketchLine(c, sx - 11 * scale, yA, sx + 11 * scale, yB, rnd, 1.35, i % 2 === 0 ? pal.red : pal.inkStrong);
       }
 
-      // Vertical drafting axis line (left)
       sketchLine(c, lx - 18 * scale, 36, lx - 18 * scale, H - 36, rnd, 0.65, pal.inkSoft);
 
-      // --- Right flank: engraved microchip cutaway + drafting arcs ---
       sketchCircle(c, rx + 18 * scale, cy + 10 * scale, 188 * scale, rnd, 0.85, pal.inkSoft);
       sketchCircle(c, rx + 18 * scale, cy + 10 * scale, 165 * scale, rnd, 0.7, pal.inkSoft);
 
-      // Compass degree ticks (right)
       c.strokeStyle = pal.ink;
       c.lineWidth = 0.9;
       for (let deg = 108; deg <= 252; deg += 4) {
@@ -2072,7 +2158,6 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
         c.stroke();
       }
 
-      // Engraved DIP microchip / logic block (bottom-right)
       const cxChip = rx - 62 * scale, cyChip = cy + 118 * scale;
       const cw = 114 * scale, ch = 136 * scale;
       c.fillStyle = pal.fillPlate;
@@ -2081,7 +2166,6 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
       c.lineWidth = 1.45;
       c.strokeRect(cxChip, cyChip, cw, ch);
 
-      // Hatched border inside chip
       c.strokeStyle = pal.hatch;
       c.lineWidth = 0.8;
       for (let i = 6; i < ch; i += 6) {
@@ -2090,15 +2174,12 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
         c.lineTo(cxChip + cw - 3, cyChip + i);
         c.stroke();
       }
-      // Chip pins left & right
       for (let i = 0; i < 6; i++) {
         const pyPin = cyChip + 18 * scale + i * 20 * scale;
         sketchLine(c, cxChip - 18 * scale, pyPin, cxChip, pyPin, rnd, 1.5, i === 2 || i === 3 ? pal.red : pal.inkStrong);
         sketchLine(c, cxChip + cw, pyPin, cxChip + cw + 18 * scale, pyPin, rnd, 1.5, pal.inkStrong);
-        // Trace extension
         sketchLine(c, cxChip - 18 * scale, pyPin, cxChip - 34 * scale, pyPin + (i - 2.5) * 7 * scale, rnd, 0.8, pal.inkSoft);
       }
-      // Chip notch and label
       c.beginPath();
       c.arc(cxChip + cw * 0.5, cyChip, 10 * scale, 0, Math.PI);
       c.strokeStyle = pal.red;
@@ -2115,7 +2196,6 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
       c.fillStyle = pal.inkSoft;
       c.fillText("SEC.02", cxChip + 14 * scale, cyChip + 114 * scale);
 
-      // Top-right circuit drafting plate
       const tx = rx - 66 * scale, ty = cy - 228 * scale;
       sketchLine(c, tx, ty, tx + 110 * scale, ty, rnd, 1.1, pal.ink);
       sketchLine(c, tx, ty, tx, ty + 62 * scale, rnd, 1.1, pal.ink);
@@ -2160,17 +2240,14 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
         const rx = w - Math.min(wingW * 0.42, 130);
         const cy = h * 0.50;
 
-        // Left meshing gears (teeth: 18, 12, 9 -> exact opposite gear ratios!)
         drawEngravedGear(ctx, lx - 18 * scale, cy - 12 * scale, 96 * scale, 18, rot, { spokes: 6, cross: true, seed: 101 }, pal);
         drawEngravedGear(ctx, lx + 68 * scale, cy + 72 * scale, 56 * scale, 12, -rot * (18 / 12) + 0.25, { spokes: 5, accent: true, seed: 202 }, pal);
         drawEngravedGear(ctx, lx - 64 * scale, cy + 88 * scale, 38 * scale, 9, rot * (18 / 9) + 0.1, { spokes: 4, seed: 303 }, pal);
 
-        // Right meshing gears (teeth: 16, 10)
         drawEngravedGear(ctx, rx + 18 * scale, cy - 34 * scale, 92 * scale, 16, -rot * 0.9, { spokes: 5, cross: true, seed: 404 }, pal);
         drawEngravedGear(ctx, rx - 56 * scale, cy + 44 * scale, 52 * scale, 10, rot * 0.9 * (16 / 10) + 0.18, { spokes: 4, accent: true, seed: 505 }, pal);
       }
 
-      // Soft center column readability veil (Steam profile style)
       const grad = ctx.createLinearGradient(0, 0, w, 0);
       const midL = Math.max(0.06, (w - 1160) / (2 * w));
       const midR = Math.min(0.94, 1 - midL);
@@ -2237,8 +2314,7 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
     "int","long","float","double","bool","boolean","char","string","String","number","void","i32","i64","u32","u64","usize","f64","Int","Double","Bool","Vec","Option","Result","System","Console","Math","Object","Array","List","Map","Set"
   ]);
 
-  function highlight(raw) {
-    if (!raw) return "";
+  function highlightFallback(raw) {
     const re = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b(\d+(?:\.\d+)?)\b|\b([A-Za-z_][A-Za-z0-9_]*)\b/g;
     let out = "", last = 0, m;
     while ((m = re.exec(raw)) !== null) {
@@ -2252,6 +2328,22 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
       last = re.lastIndex;
     }
     return out + esc(raw.slice(last));
+  }
+
+  function highlight(raw, lang) {
+    if (!raw) return "";
+    if (window.hljs) {
+      const mapped = lang ? HLJS_MAP[lang] : null;
+      try {
+        if (mapped && hljs.getLanguage(mapped)) {
+          return hljs.highlight(raw, { language: mapped, ignoreIllegals: true }).value;
+        }
+        if (raw.length <= 2500) {
+          return hljs.highlightAuto(raw, HLJS_SUBSET).value;
+        }
+      } catch (e) {}
+    }
+    return highlightFallback(raw);
   }
 
   function detectLang(code) {
@@ -2344,7 +2436,8 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
   }
 
   function updateSrcMeta() {
-    const val = $("src").value;
+    const srcEl = $("src");
+    const val = srcEl.value;
     const len = val.length;
     const info = $("srcInfo");
     info.textContent = `${fmtLines(countLines(val))}, ${len} / ${MAX_CODE}${prefs.ui === "en" ? " chars" : " симв."}`;
@@ -2354,12 +2447,19 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
 
     detectedLang = detectLang(val);
     $("srcDetected").textContent = detectedLang ? `[${detectedLang}]` : "";
+
+    const hi = $("srcHi");
+    hi.innerHTML = val ? highlight(val, detectedLang) + (val.endsWith("\n") ? " " : "") : "";
+    hi.scrollTop = srcEl.scrollTop;
+    hi.scrollLeft = srcEl.scrollLeft;
+
     if (prefs.remember) store.set(DRAFT_KEY, val);
   }
 
-  function setOut(text) {
+  function setOut(text, lang) {
     rawOut = text || "";
-    $("out").innerHTML = highlight(rawOut);
+    outLang = rawOut ? (lang || outLang || $("langSelect").value) : null;
+    $("out").innerHTML = highlight(rawOut, outLang);
     renderGutter($("gutterOut"), rawOut);
     $("outInfo").textContent = `${fmtLines(countLines(rawOut))}, ${rawOut.length}${prefs.ui === "en" ? " chars" : " симв."}`;
   }
@@ -2438,7 +2538,7 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
 
       const translated = stripFences(data.text || "");
       const secs = ((performance.now() - t0) / 1000).toFixed(1);
-      setOut(translated);
+      setOut(translated, target);
       $("outStatus").textContent = t("statusDone");
       $("outStatus").className = "status-ok";
       $("durationBadge").textContent = `${secs} ${t("unitSec")}`;
@@ -2571,11 +2671,11 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
           <div class="compare">
             <div class="code-box">
               <div class="code-box-head"><span>${esc(t("wasLabel"))}</span><span>${esc(h.srcLang || t("autoSrc"))}</span></div>
-              <pre class="mini-pre">${esc(h.src)}</pre>
+              <pre class="mini-pre">${highlight(h.src, h.srcLang)}</pre>
             </div>
             <div class="code-box">
               <div class="code-box-head"><span>${esc(t("becameLabel"))}</span><span>${esc(h.target)}</span></div>
-              <pre class="mini-pre">${highlight(h.out)}</pre>
+              <pre class="mini-pre">${highlight(h.out, h.target)}</pre>
             </div>
           </div>
           <div class="row-group">
@@ -2597,7 +2697,7 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
             currentHistoryId = h.id;
             syncLangUI();
             updateSrcMeta();
-            setOut(h.out);
+            setOut(h.out, h.target);
             $("outStatus").textContent = t("statusDone");
             $("outStatus").className = "status-ok";
             $("durationBadge").textContent = `${h.durationSec || "0.1"} ${t("unitSec")}`;
@@ -2654,7 +2754,7 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
           </div>
           <div class="code-box">
             <div class="code-box-head"><span>${esc(t("snippetLabel"))}</span><span>${esc(b.lang || t("plainCode"))}</span></div>
-            <pre class="mini-pre">${highlight(b.text)}</pre>
+            <pre class="mini-pre">${highlight(b.text, b.lang)}</pre>
           </div>
           <div class="row-group">
             <button class="btn btn-sm btn-primary" data-bact="editor">${esc(t("toEditor"))}</button>
@@ -2770,7 +2870,7 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
     renderProfileSelect();
     renderLangFilter();
     updateSrcMeta();
-    setOut(rawOut);
+    setOut(rawOut, outLang);
     renderRecords();
 
     if (!$("chatMessages").children.length) addChatMsg("bot", t("chatWelcome"));
@@ -2905,7 +3005,12 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
   });
 
   $("src").addEventListener("input", updateSrcMeta);
-  $("src").addEventListener("scroll", () => { $("gutterSrc").scrollTop = $("src").scrollTop; });
+  $("src").addEventListener("scroll", () => {
+    const srcEl = $("src");
+    $("gutterSrc").scrollTop = srcEl.scrollTop;
+    $("srcHi").scrollTop = srcEl.scrollTop;
+    $("srcHi").scrollLeft = srcEl.scrollLeft;
+  });
   $("out").addEventListener("scroll", () => { $("gutterOut").scrollTop = $("out").scrollTop; });
   $("src").addEventListener("paste", (e) => {
     const clip = (e.clipboardData || window.clipboardData).getData("text");
@@ -2965,11 +3070,11 @@ pre#out:empty::before { content: attr(data-ph); color: var(--text-muted); opacit
   });
   $("btnCopyOut").addEventListener("click", () => {
     if (!rawOut) { toast(t("toastCopyEmpty")); return; }
-    if (copyText(rawOut, t("toastCopiedOut"))) addBuffer(rawOut, "copy", $("langSelect").value);
+    if (copyText(rawOut, t("toastCopiedOut"))) addBuffer(rawOut, "copy", outLang || $("langSelect").value);
   });
   $("btnDownload").addEventListener("click", () => {
     if (!rawOut) { toast(t("toastNoOut")); return; }
-    const ext = LANGS[$("langSelect").value] || "txt";
+    const ext = LANGS[outLang || $("langSelect").value] || "txt";
     const blob = new Blob([rawOut], { type: "text/plain;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
